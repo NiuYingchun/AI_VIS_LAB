@@ -1,0 +1,2582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 算法可视化实验室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#080d1c;--bg-secondary:#0f1628;--bg-card:#161e35;--bg-elevated:#1c2744;
+  --border:#2a3658;--border-light:#354270;
+  --text-primary:#edf2f7;--text-secondary:#94a3b8;--text-muted:#5a6a8a;
+  --accent-indigo:#818cf8;--accent-cyan:#22d3ee;--accent-emerald:#34d399;
+  --accent-amber:#fbbf24;--accent-rose:#fb7185;--accent-purple:#a78bfa;
+  --shadow:0 4px 24px rgba(0,0,0,.4);--radius:12px;--radius-sm:8px;
+  --glow-indigo:0 0 20px rgba(129,140,248,.15);--glow-cyan:0 0 20px rgba(34,211,238,.15);
+  --glow-emerald:0 0 20px rgba(52,211,153,.15);--glow-amber:0 0 20px rgba(251,191,36,.15);
+  --glow-rose:0 0 20px rgba(251,113,133,.15);
+  --font-heading:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--font-mono:'Fira Code',monospace;
+  --sidebar-w:220px;
+}
+html.light{
+  --bg-primary:#f5f2ec;--bg-secondary:#ede8df;--bg-card:#ffffff;--bg-elevated:#faf7f2;
+  --border:#ddd6c9;--border-light:#e8e1d4;
+  --text-primary:#1a1a2e;--text-secondary:#4a5568;--text-muted:#8896a8;
+  --accent-indigo:#6366f1;--accent-cyan:#0891b2;--accent-emerald:#059669;
+  --accent-amber:#d97706;--accent-rose:#e11d48;--accent-purple:#7c3aed;
+  --shadow:0 4px 24px rgba(0,0,0,.08);
+  --glow-indigo:0 0 20px rgba(99,102,241,.1);--glow-cyan:0 0 20px rgba(8,145,178,.1);
+  --glow-emerald:0 0 20px rgba(5,150,105,.1);--glow-amber:0 0 20px rgba(217,119,6,.1);
+  --glow-rose:0 0 20px rgba(225,29,72,.1);
+}
+html,body{height:100%;font-family:var(--font-body);background:var(--bg-primary);color:var(--text-primary);overflow:hidden}
+a{color:var(--accent-cyan);text-decoration:none}
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border-light)}
+/* Layout */
+.app{display:flex;height:100%;width:100%}
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform .3s ease}
+.sidebar-header{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
+.sidebar-header h1{font-family:var(--font-heading);font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent-indigo),var(--accent-cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.5px}
+.sidebar-header p{font-size:13px;color:var(--text-muted);margin-top:4px;font-weight:500}
+.nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius-sm);cursor:pointer;font-size:15px;font-weight:500;color:var(--text-secondary);transition:all .2s;margin-bottom:4px;position:relative;overflow:hidden}
+.nav-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:0 3px 3px 0;background:var(--accent-indigo);transform:scaleY(0);transition:transform .2s}
+.nav-item:hover{background:var(--bg-card);color:var(--text-primary)}
+.nav-item.active{background:var(--bg-card);color:var(--text-primary);box-shadow:var(--shadow)}
+.nav-item.active::before{transform:scaleY(1)}
+.nav-item i{width:20px;text-align:center;font-size:16px}
+.nav-item[data-tab="nn"] i{color:var(--accent-indigo)}
+.nav-item[data-tab="classify"] i{color:var(--accent-cyan)}
+.nav-item[data-tab="cluster"] i{color:var(--accent-emerald)}
+.nav-item[data-tab="regress"] i{color:var(--accent-rose)}
+.nav-item[data-tab="activation"] i{color:var(--accent-amber)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.tab-content{flex:1;display:none;overflow:auto;padding:20px;gap:16px}
+.tab-content.active{display:flex;flex-direction:column}
+#tab-nn{overflow:hidden}
+#tab-nn .section-header{flex-shrink:0}
+#tab-nn .workspace{overflow:hidden}
+/* Section layout */
+.section-header{margin-bottom:12px}
+.section-header h2{font-family:var(--font-heading);font-size:26px;font-weight:700;letter-spacing:-.5px}
+.section-header p{font-size:15px;color:var(--text-secondary);margin-top:4px;line-height:1.5}
+.workspace{display:flex;gap:16px;flex:1;min-height:0;overflow:hidden}
+.canvas-area{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.canvas-wrap{flex:1;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;position:relative;min-height:220px}
+.canvas-wrap canvas{display:block;width:100%;height:100%}
+.controls-panel{width:240px;min-width:240px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;overflow-x:hidden;padding-right:4px;padding-bottom:8px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:12px;transition:box-shadow .2s;flex-shrink:0}
+.card-title{font-family:var(--font-heading);font-size:14px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.card-title i{font-size:13px}
+/* Form controls */
+.control-group{margin-bottom:8px}
+.control-group:last-child{margin-bottom:0}
+.control-label{font-size:14px;font-weight:600;color:var(--text-secondary);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.control-value{font-family:var(--font-mono);font-size:13px;color:var(--accent-indigo);background:var(--bg-primary);padding:1px 6px;border-radius:4px}
+input[type="range"]{-webkit-appearance:none;width:100%;height:6px;border-radius:3px;background:var(--bg-primary);outline:none;cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent-indigo);border:2px solid var(--bg-card);box-shadow:0 0 6px rgba(129,140,248,.3);cursor:pointer;transition:transform .15s}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+select{width:100%;padding:7px 10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-body);font-size:15px;cursor:pointer;outline:none;transition:border-color .2s}
+select:focus{border-color:var(--accent-indigo)}
+.btn{padding:8px 16px;border:none;border-radius:var(--radius-sm);font-family:var(--font-body);font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn-primary{background:var(--accent-indigo);color:#fff}
+.btn-primary:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.btn-secondary{background:var(--bg-primary);color:var(--text-secondary);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent-indigo);color:var(--text-primary)}
+.btn-danger{background:var(--accent-rose);color:#fff}
+.btn-danger:hover{filter:brightness(1.15)}
+.btn-success{background:var(--accent-emerald);color:#fff}
+.btn-success:hover{filter:brightness(1.15)}
+.btn-sm{padding:5px 10px;font-size:14px}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.btn-group .btn{flex:1;min-width:0}
+/* Tags / pills */
+.tag{display:inline-block;padding:3px 8px;border-radius:4px;font-size:13px;font-weight:600;font-family:var(--font-mono)}
+.tag-indigo{background:rgba(129,140,248,.15);color:var(--accent-indigo)}
+.tag-cyan{background:rgba(34,211,238,.15);color:var(--accent-cyan)}
+.tag-emerald{background:rgba(52,211,153,.15);color:var(--accent-emerald)}
+.tag-amber{background:rgba(251,191,36,.15);color:var(--accent-amber)}
+.tag-rose{background:rgba(251,113,133,.15);color:var(--accent-rose)}
+/* Metrics */
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.metric{background:var(--bg-primary);border-radius:var(--radius-sm);padding:7px 6px;text-align:center}
+.metric-value{font-family:var(--font-mono);font-size:17px;font-weight:700;color:var(--accent-indigo)}
+.metric-label{font-size:11px;color:var(--text-muted);margin-top:1px;text-transform:uppercase;letter-spacing:.5px}
+/* Info box */
+.info-box{background:rgba(129,140,248,.06);border:1px solid rgba(129,140,248,.15);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;line-height:1.5;color:var(--text-secondary);flex-shrink:0}
+.info-box i{color:var(--accent-indigo);margin-right:4px}
+/* Canvas overlay */
+.canvas-overlay{position:absolute;top:8px;left:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:10;pointer-events:none}
+.canvas-badge{pointer-events:auto;background:var(--bg-elevated);border:1px solid var(--border);backdrop-filter:blur(8px);padding:4px 10px;border-radius:6px;font-size:13px;font-weight:600;color:var(--text-secondary);font-family:var(--font-mono)}
+/* Loss chart small */
+.loss-chart-wrap{background:var(--bg-primary);border-radius:var(--radius-sm);overflow:hidden;position:relative}
+.loss-chart-wrap canvas{width:100%;height:100%}
+/* NN Viz */
+.nn-split{display:flex;gap:10px;flex:1;min-height:0;overflow:hidden}
+.nn-arch{flex:0 0 38%;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.nn-arch .canvas-wrap{flex:3;min-height:0}
+.nn-arch .loss-chart-wrap{flex:2;min-height:0}
+.nn-result{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.nn-result .canvas-wrap{flex:1;min-height:0}
+/* Activation func canvas */
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.act-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.act-card-header{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.act-card-header h4{font-family:var(--font-heading);font-size:16px;font-weight:700}
+.act-card canvas{flex:1;width:100%;min-height:160px}
+/* Bottom mobile nav */
+.mobile-nav{display:none;background:var(--bg-secondary);border-top:1px solid var(--border);padding:6px 0 env(safe-area-inset-bottom,6px)}
+.mobile-nav-inner{display:flex;justify-content:space-around}
+.mob-nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;cursor:pointer;color:var(--text-muted);font-size:11px;font-weight:600;transition:color .2s;flex:1}
+.mob-nav-item i{font-size:18px}
+.mob-nav-item.active{color:var(--accent-indigo)}
+/* Class selector for classification */
+.class-toggle{display:flex;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)}
+.class-toggle-btn{flex:1;padding:6px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;background:var(--bg-primary)}
+.class-toggle-btn.active-a{background:var(--accent-cyan);color:#fff}
+.class-toggle-btn.active-b{background:var(--accent-rose);color:#fff}
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.fade-in{animation:fadeIn .4s ease forwards}
+.stagger-1{animation-delay:.05s;opacity:0}
+.stagger-2{animation-delay:.1s;opacity:0}
+.stagger-3{animation-delay:.15s;opacity:0}
+.stagger-4{animation-delay:.2s;opacity:0}
+/* Responsive */
+@media(max-width:900px){
+  .workspace{flex-direction:column;overflow:auto}
+  .controls-panel{width:100%;min-width:0;flex-shrink:0;max-height:none;flex-direction:row;flex-wrap:wrap;overflow-x:auto;overflow-y:visible;padding-right:0}
+  .controls-panel .card{min-width:200px;flex:1}
+  #tab-nn{overflow:auto}
+  #tab-nn .workspace{overflow:visible}
+  .nn-split{flex-direction:column}
+  .nn-arch{flex:none;height:260px}
+  .nn-result{min-height:220px;flex:none}
+  .canvas-wrap{min-height:0}
+  .act-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .sidebar{display:none}
+  .mobile-nav{display:block}
+  .tab-content{padding:14px}
+  .section-header h2{font-size:20px}
+  .controls-panel .card{min-width:100%}
+  .metrics{grid-template-columns:1fr 1fr}
+}
+/* === Ethics tab === */
+.nav-item[data-tab="ethics"] i{color:var(--accent-purple)}
+.ethics-canvas-row{display:flex;gap:12px;flex:1;min-height:0}
+.ethics-bars{display:flex;flex-direction:column;gap:8px}
+.bar-group-label{font-size:13px;font-weight:700;color:var(--text-secondary);margin-bottom:2px}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-label{width:auto;min-width:70px;font-size:13px;color:var(--text-muted);text-align:right;flex-shrink:0;white-space:nowrap}
+.bar-track{flex:1;height:22px;background:var(--bg-primary);border-radius:4px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.bar-val{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:#fff;font-family:var(--font-mono);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.ethics-principles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.ep-card{background:var(--bg-primary);border-radius:var(--radius-sm);padding:8px 10px;border-left:3px solid var(--accent-purple)}
+.ep-card h5{font-size:13px;font-weight:700;margin-bottom:2px;color:var(--text-primary)}
+.ep-card p{font-size:12px;color:var(--text-muted);line-height:1.4;margin:0}
+/* === Overlays / Modals === */
+.overlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.show{opacity:1;pointer-events:auto}
+.overlay-box{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;max-width:640px;width:100%;max-height:82vh;overflow-y:auto;padding:28px 30px;box-shadow:0 20px 60px rgba(0,0,0,.5);position:relative}
+.overlay-box h2{font-family:var(--font-heading);font-size:26px;font-weight:800;margin-bottom:4px}
+.overlay-box h3{font-family:var(--font-heading);font-size:17px;font-weight:700;margin:14px 0 6px;color:var(--accent-indigo)}
+.overlay-box p,.overlay-box li{font-size:15px;line-height:1.7;color:var(--text-secondary);margin-bottom:6px}
+.overlay-box ul{padding-left:18px;margin-bottom:10px}
+.overlay-x{position:sticky;top:0;float:right;background:var(--bg-primary);border:1px solid var(--border);color:var(--text-muted);font-size:18px;cursor:pointer;padding:4px 10px;border-radius:6px;transition:all .2s;z-index:2}
+.overlay-x:hover{color:var(--text-primary);background:var(--bg-elevated)}
+.guide-steps{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.guide-step{display:flex;gap:12px;align-items:flex-start;background:var(--bg-primary);border-radius:var(--radius-sm);padding:10px 12px}
+.guide-num{width:26px;height:26px;border-radius:50%;background:var(--accent-indigo);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+.guide-step h4{font-size:15px;font-weight:700;margin-bottom:1px}
+.guide-step p{font-size:14px;color:var(--text-secondary);line-height:1.5;margin:0}
+/* === AI Assistant === */
+.ai-fab{position:fixed;bottom:20px;right:20px;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--accent-indigo),var(--accent-purple));color:#fff;border:none;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(129,140,248,.35);z-index:500;transition:all .2s}
+.ai-fab:hover{transform:scale(1.1);box-shadow:0 6px 28px rgba(129,140,248,.5)}
+.ai-panel{position:fixed;bottom:78px;right:20px;width:330px;max-height:440px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 12px 40px rgba(0,0,0,.4);z-index:500;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(10px);transition:all .25s}
+.ai-panel.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+.ai-panel-hd{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.ai-panel-hd h4{font-family:var(--font-heading);font-size:15px;font-weight:700}
+.ai-panel-hd button{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px;padding:2px 6px}
+.ai-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:180px}
+.ai-msg{padding:7px 10px;border-radius:var(--radius-sm);font-size:14px;line-height:1.6;max-width:88%;word-break:break-word}
+.ai-msg.user{background:var(--accent-indigo);color:#fff;align-self:flex-end;border-bottom-right-radius:2px}
+.ai-msg.bot{background:var(--bg-primary);color:var(--text-primary);align-self:flex-start;border-bottom-left-radius:2px}
+.ai-msg.bot.loading{color:var(--text-muted);font-style:italic}
+.ai-input{padding:8px 10px;border-top:1px solid var(--border);display:flex;gap:6px}
+.ai-input input{flex:1;padding:7px 10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-body);font-size:15px;outline:none}
+.ai-input input:focus{border-color:var(--accent-indigo)}
+.ai-input button{padding:7px 12px;background:var(--accent-indigo);color:#fff;border:none;border-radius:var(--radius-sm);cursor:pointer;font-size:15px;transition:filter .2s}
+.ai-input button:hover{filter:brightness(1.15)}
+/* === Sidebar footer === */
+.sidebar-ft{padding:8px 10px;border-top:1px solid var(--border);display:flex;gap:6px}
+.sidebar-ft .btn{flex:1;font-size:13px;padding:5px 6px}
+/* === Scenario tags === */
+.scenario-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;color:var(--accent-emerald);background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.12);margin-right:4px}
+/* === Export btn in canvas overlay === */
+.export-btn{pointer-events:auto;background:var(--bg-elevated);border:1px solid var(--border);color:var(--text-muted);padding:3px 8px;border-radius:5px;font-size:12px;cursor:pointer;font-family:var(--font-body);transition:all .2s}
+.export-btn:hover{color:var(--text-primary);border-color:var(--accent-indigo)}
+/* === Responsive additions === */
+@media(max-width:640px){
+  .ai-panel{right:8px;left:8px;width:auto;bottom:68px}
+  .ai-fab{bottom:68px;right:10px;width:40px;height:40px;font-size:18px}
+  .overlay-box{padding:18px 16px}
+  .ethics-principles{grid-template-columns:1fr}
+  .guide-steps{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1><i class="fas fa-flask"></i> AI 可视化实验室</h1>
+      <p>交互式算法学习平台</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-tab="nn"><i class="fas fa-brain"></i><span>神经网络</span></div>
+      <div class="nav-item" data-tab="classify"><i class="fas fa-crosshairs"></i><span>分类算法</span></div>
+      <div class="nav-item" data-tab="cluster"><i class="fas fa-object-group"></i><span>聚类分析</span></div>
+      <div class="nav-item" data-tab="regress"><i class="fas fa-chart-line"></i><span>回归分析</span></div>
+      <div class="nav-item" data-tab="activation"><i class="fas fa-bolt"></i><span>激活函数</span></div>
+      <div class="nav-item" data-tab="ethics"><i class="fas fa-shield-alt"></i><span>AI 伦理</span></div>
+    </nav>
+    <div class="sidebar-ft">
+      <button class="btn btn-secondary" onclick="showOverlay('guide-overlay')"><i class="fas fa-book-open"></i> 引导</button>
+      <button class="btn btn-secondary" onclick="showOverlay('help-overlay')"><i class="fas fa-question-circle"></i> 帮助</button>
+      <button class="btn btn-secondary" onclick="showOverlay('about-overlay')"><i class="fas fa-info-circle"></i> 关于</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ===== TAB: Neural Network ===== -->
+    <div class="tab-content active" id="tab-nn">
+      <div class="section-header fade-in">
+        <h2>🧠 神经网络游乐场</h2>
+        <p>构建神经网络，选择数据分布，观察模型如何学习决策边界。点击「开始训练」实时观察学习过程。</p>
+      </div>
+      <div class="workspace fade-in stagger-1">
+        <div class="canvas-area">
+          <div class="nn-split">
+            <div class="nn-arch">
+              <div class="canvas-wrap" id="nn-arch-wrap">
+                <canvas id="nn-arch-canvas"></canvas>
+                <div class="canvas-overlay"><span class="canvas-badge">网络结构</span></div>
+              </div>
+              <div class="card loss-chart-wrap">
+                <canvas id="nn-loss-canvas"></canvas>
+                <div class="canvas-overlay"><span class="canvas-badge">损失曲线</span></div>
+              </div>
+            </div>
+            <div class="nn-result">
+              <div class="canvas-wrap">
+                <canvas id="nn-boundary-canvas"></canvas>
+                <div class="canvas-overlay"><span class="canvas-badge">决策边界</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="controls-panel">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-database"></i> 数据集</div>
+            <div class="control-group">
+              <div class="control-label">数据分布</div>
+              <select id="nn-data-pattern">
+                <option value="circle">圆形分布</option>
+                <option value="xor">XOR 模式</option>
+                <option value="spiral">螺旋形</option>
+                <option value="moon">月牙形</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <div class="control-label">样本数量 <span class="control-value" id="nn-sample-val">200</span></div>
+              <input type="range" id="nn-samples" min="50" max="500" step="50" value="200">
+            </div>
+            <div class="control-group">
+              <div class="control-label">噪声 <span class="control-value" id="nn-noise-val">0.10</span></div>
+              <input type="range" id="nn-noise" min="0" max="0.5" step="0.05" value="0.1">
+            </div>
+            <button class="btn btn-secondary btn-sm" style="width:100%" id="nn-regen-data"><i class="fas fa-sync-alt"></i> 重新生成</button>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-sitemap"></i> 网络结构</div>
+            <div class="control-group">
+              <div class="control-label">隐藏层数 <span class="control-value" id="nn-layers-val">2</span></div>
+              <input type="range" id="nn-layers" min="1" max="5" step="1" value="2">
+            </div>
+            <div class="control-group">
+              <div class="control-label">每层神经元 <span class="control-value" id="nn-neurons-val">6</span></div>
+              <input type="range" id="nn-neurons" min="2" max="16" step="1" value="6">
+            </div>
+            <div class="control-group">
+              <div class="control-label">激活函数</div>
+              <select id="nn-activation">
+                <option value="relu">ReLU</option>
+                <option value="sigmoid">Sigmoid</option>
+                <option value="tanh" selected>Tanh</option>
+                <option value="leaky_relu">Leaky ReLU</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-sliders-h"></i> 训练参数</div>
+            <div class="control-group">
+              <div class="control-label">学习率 <span class="control-value" id="nn-lr-val">0.03</span></div>
+              <input type="range" id="nn-lr" min="0.001" max="0.1" step="0.001" value="0.03">
+            </div>
+            <div class="control-group">
+              <div class="control-label">批次大小 <span class="control-value" id="nn-batch-val">32</span></div>
+              <input type="range" id="nn-batch" min="8" max="128" step="8" value="32">
+            </div>
+          </div>
+          <div class="card">
+            <div class="btn-group">
+              <button class="btn btn-primary" id="nn-train-btn"><i class="fas fa-play"></i> 开始训练</button>
+              <button class="btn btn-danger btn-sm" id="nn-reset-btn"><i class="fas fa-redo"></i> 重置</button>
+            </div>
+            <div class="metrics" style="margin-top:10px">
+              <div class="metric"><div class="metric-value" id="nn-epoch-val">0</div><div class="metric-label">Epoch</div></div>
+              <div class="metric"><div class="metric-value" id="nn-loss-val">—</div><div class="metric-label">Loss</div></div>
+              <div class="metric"><div class="metric-value" id="nn-acc-val">—</div><div class="metric-label">准确率</div></div>
+              <div class="metric"><div class="metric-value" id="nn-params-val">—</div><div class="metric-label">参数量</div></div>
+            </div>
+          </div>
+          <div class="info-box"><i class="fas fa-info-circle"></i> 调整网络结构和参数后，点击「开始训练」观察神经网络如何逐步学习数据的模式。决策边界会实时更新。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: Classification ===== -->
+    <div class="tab-content" id="tab-classify">
+      <div class="section-header fade-in">
+        <h2>🎯 分类算法实验</h2>
+        <p>在画布上点击放置数据点（选择不同类别），然后运行分类算法，观察决策边界的形成。</p>
+      </div>
+      <div class="workspace fade-in stagger-1">
+        <div class="canvas-area">
+          <div class="canvas-wrap" style="flex:1">
+            <canvas id="classify-canvas"></canvas>
+            <div class="canvas-overlay">
+              <span class="canvas-badge" id="cls-count-badge">A:0 B:0</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls-panel">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-palette"></i> 数据点</div>
+            <div class="control-group">
+              <div class="control-label">当前类别</div>
+              <div class="class-toggle" id="cls-class-toggle">
+                <div class="class-toggle-btn active-a" data-class="0">● 类别 A</div>
+                <div class="class-toggle-btn" data-class="1">● 类别 B</div>
+              </div>
+            </div>
+            <div class="btn-group" style="margin-top:8px">
+              <button class="btn btn-secondary btn-sm" id="cls-gen-data"><i class="fas fa-magic"></i> 生成示例</button>
+              <button class="btn btn-danger btn-sm" id="cls-clear"><i class="fas fa-trash"></i> 清空</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-cogs"></i> 算法设置</div>
+            <div class="control-group">
+              <div class="control-label">算法</div>
+              <select id="cls-algo">
+                <option value="knn">K-近邻 (KNN)</option>
+                <option value="perceptron">感知机</option>
+              </select>
+            </div>
+            <div class="control-group" id="cls-k-group">
+              <div class="control-label">K 值 <span class="control-value" id="cls-k-val">5</span></div>
+              <input type="range" id="cls-k" min="1" max="25" step="2" value="5">
+            </div>
+            <div class="control-group" id="cls-plr-group" style="display:none">
+              <div class="control-label">学习率 <span class="control-value" id="cls-plr-val">0.01</span></div>
+              <input type="range" id="cls-plr" min="0.001" max="0.1" step="0.001" value="0.01">
+            </div>
+          </div>
+          <div class="card">
+            <button class="btn btn-primary" style="width:100%" id="cls-run-btn"><i class="fas fa-play"></i> 运行分类</button>
+            <div class="metrics" style="margin-top:10px">
+              <div class="metric"><div class="metric-value" id="cls-acc-val">—</div><div class="metric-label">准确率</div></div>
+              <div class="metric"><div class="metric-value" id="cls-time-val">—</div><div class="metric-label">耗时(ms)</div></div>
+            </div>
+          </div>
+          <div class="info-box"><i class="fas fa-info-circle"></i> KNN 算法通过查找最近的 K 个邻居的多数类别来分类新数据点。感知机则通过线性决策边界划分数据。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: Clustering ===== -->
+    <div class="tab-content" id="tab-cluster">
+      <div class="section-header fade-in">
+        <h2>🔮 聚类分析实验</h2>
+        <p>在画布上添加数据点，使用 K-Means 算法观察聚类过程。可以逐步执行，观察质心的移动和簇的形成。</p>
+      </div>
+      <div class="workspace fade-in stagger-1">
+        <div class="canvas-area">
+          <div class="canvas-wrap" style="flex:1">
+            <canvas id="cluster-canvas"></canvas>
+            <div class="canvas-overlay">
+              <span class="canvas-badge" id="cluster-count-badge">数据点: 0</span>
+              <span class="canvas-badge" id="cluster-iter-badge">迭代: 0</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls-panel">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-plus-circle"></i> 数据</div>
+            <div class="btn-group">
+              <button class="btn btn-secondary btn-sm" id="clu-gen-data"><i class="fas fa-magic"></i> 生成示例</button>
+              <button class="btn btn-danger btn-sm" id="clu-clear"><i class="fas fa-trash"></i> 清空</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-cogs"></i> K-Means 参数</div>
+            <div class="control-group">
+              <div class="control-label">簇数 K <span class="control-value" id="clu-k-val">3</span></div>
+              <input type="range" id="clu-k" min="2" max="8" step="1" value="3">
+            </div>
+            <div class="control-group">
+              <div class="control-label">初始化方法</div>
+              <select id="clu-init">
+                <option value="random">随机</option>
+                <option value="kmpp" selected>K-Means++</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <div class="btn-group">
+              <button class="btn btn-primary" id="clu-step-btn"><i class="fas fa-step-forward"></i> 单步</button>
+              <button class="btn btn-success" id="clu-play-btn"><i class="fas fa-play"></i> 播放</button>
+              <button class="btn btn-secondary btn-sm" id="clu-reset-btn"><i class="fas fa-redo"></i> 重置</button>
+            </div>
+            <div class="metrics" style="margin-top:10px">
+              <div class="metric"><div class="metric-value" id="clu-iter-val">0</div><div class="metric-label">迭代</div></div>
+              <div class="metric"><div class="metric-value" id="clu-conv-val">否</div><div class="metric-label">收敛</div></div>
+            </div>
+          </div>
+          <div class="info-box"><i class="fas fa-info-circle"></i> K-Means 交替执行「分配」和「更新」步骤：先将每个点分配到最近的质心，再将质心移动到对应簇的平均位置，直到收敛。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: Regression ===== -->
+    <div class="tab-content" id="tab-regress">
+      <div class="section-header fade-in">
+        <h2>📈 回归分析实验</h2>
+        <p>在画布上点击添加数据点，调整多项式阶数，观察拟合曲线的变化。理解欠拟合与过拟合。</p>
+      </div>
+      <div class="workspace fade-in stagger-1">
+        <div class="canvas-area">
+          <div class="canvas-wrap" style="flex:1">
+            <canvas id="regress-canvas"></canvas>
+            <div class="canvas-overlay">
+              <span class="canvas-badge" id="reg-count-badge">数据点: 0</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls-panel">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-plus-circle"></i> 数据</div>
+            <div class="btn-group">
+              <button class="btn btn-secondary btn-sm" id="reg-gen-data"><i class="fas fa-magic"></i> 生成示例</button>
+              <button class="btn btn-danger btn-sm" id="reg-clear"><i class="fas fa-trash"></i> 清空</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-superscript"></i> 模型参数</div>
+            <div class="control-group">
+              <div class="control-label">多项式阶数 <span class="control-value" id="reg-deg-val">1</span></div>
+              <input type="range" id="reg-degree" min="1" max="10" step="1" value="1">
+            </div>
+            <div class="control-group">
+              <div class="control-label">正则化 (λ) <span class="control-value" id="reg-lambda-val">0.00</span></div>
+              <input type="range" id="reg-lambda" min="0" max="1" step="0.01" value="0">
+            </div>
+          </div>
+          <div class="card">
+            <div class="metrics">
+              <div class="metric"><div class="metric-value" id="reg-mse-val">—</div><div class="metric-label">MSE</div></div>
+              <div class="metric"><div class="metric-value" id="reg-r2-val">—</div><div class="metric-label">R²</div></div>
+            </div>
+          </div>
+          <div class="info-box"><i class="fas fa-info-circle"></i> 阶数越高，模型越灵活但可能过拟合。正则化（λ）可以约束参数大小，缓解过拟合。观察阶数 1（欠拟合）→ 适中 → 10（过拟合）的变化。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: Activation Functions ===== -->
+    <div class="tab-content" id="tab-activation">
+      <div class="section-header fade-in">
+        <h2>⚡ 激活函数图鉴</h2>
+        <p>直观查看不同激活函数及其导数的形状。理解为什么我们需要非线性激活函数以及它们各自的特点。</p>
+      </div>
+      <div class="act-grid fade-in stagger-1" id="act-grid">
+        <!-- Generated by JS -->
+      </div>
+    </div>
+
+    <!-- ===== TAB: AI Ethics ===== -->
+    <div class="tab-content" id="tab-ethics">
+      <div class="section-header fade-in">
+        <h2>🛡️ AI 伦理与公平性</h2>
+        <p>模拟招聘场景：群体 A 和 B 能力相当，但数据偏差让算法<strong>系统性低估</strong>群体 B 的真实能力——评分被"人为压低"，导致本该被录用的 B 群体成员被错误淘汰。拖动下方滑块，亲眼见证偏差如何制造不公。</p>
+      </div>
+      <div class="workspace fade-in stagger-1">
+        <div class="canvas-area">
+          <div class="canvas-wrap" style="flex:1">
+            <canvas id="ethics-canvas"></canvas>
+            <div class="canvas-overlay">
+              <span class="canvas-badge">偏差模拟 — 招聘场景</span>
+            </div>
+          </div>
+          <div class="card ethics-bars" id="ethics-bars-area">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> 公平性指标</div>
+            <div class="bar-row"><span class="bar-label">群体 A 录用率</span><div class="bar-track"><div class="bar-fill" id="eth-bar-a" style="width:0;background:var(--accent-cyan)"></div><span class="bar-val" id="eth-bar-a-val">—</span></div></div>
+            <div class="bar-row"><span class="bar-label">群体 B 录用率</span><div class="bar-track"><div class="bar-fill" id="eth-bar-b" style="width:0;background:var(--accent-amber)"></div><span class="bar-val" id="eth-bar-b-val">—</span></div></div>
+            <div class="bar-row"><span class="bar-label">公平性差距</span><div class="bar-track"><div class="bar-fill" id="eth-bar-gap" style="width:0;background:var(--accent-rose)"></div><span class="bar-val" id="eth-bar-gap-val">—</span></div></div>
+            <div id="eth-detail-stats" style="display:none;margin-top:6px;padding:8px 10px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;line-height:1.8;color:var(--text-secondary)">
+              <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <div style="flex:1;min-width:120px">
+                  <div style="font-weight:700;color:var(--accent-cyan);margin-bottom:2px">群体 A</div>
+                  <div>总人数：<span id="eth-stat-a-total" style="font-family:var(--font-mono);color:var(--text-primary)">—</span></div>
+                  <div>录用：<span id="eth-stat-a-accept" style="font-family:var(--font-mono);color:var(--accent-emerald)">—</span>　拒绝：<span id="eth-stat-a-reject" style="font-family:var(--font-mono);color:var(--accent-rose)">—</span></div>
+                  <div>实际录用线：<span id="eth-stat-a-thresh" style="font-family:var(--font-mono);color:var(--text-primary)">—</span></div>
+                </div>
+                <div style="flex:1;min-width:120px">
+                  <div style="font-weight:700;color:var(--accent-amber);margin-bottom:2px">群体 B</div>
+                  <div>总人数：<span id="eth-stat-b-total" style="font-family:var(--font-mono);color:var(--text-primary)">—</span></div>
+                  <div>录用：<span id="eth-stat-b-accept" style="font-family:var(--font-mono);color:var(--accent-emerald)">—</span>　拒绝：<span id="eth-stat-b-reject" style="font-family:var(--font-mono);color:var(--accent-rose)">—</span></div>
+                  <div>实际录用线：<span id="eth-stat-b-thresh" style="font-family:var(--font-mono);color:var(--text-primary)">—</span></div>
+                </div>
+              </div>
+              <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+                  <span>差异影响比 (DI)：<strong id="eth-stat-di" style="font-family:var(--font-mono)">—</strong></span>
+                  <span id="eth-stat-di-tag" class="tag" style="display:none;font-size:12px"></span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">DI = B录用率 / A录用率，<strong style="color:var(--accent-emerald)">&ge;0.8 为公平</strong>，<strong style="color:var(--accent-rose)">&lt;0.8 存在歧视风险</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="controls-panel">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-sliders-h"></i> 偏差控制</div>
+            <div class="control-group">
+              <div class="control-label">数据偏差程度 <span class="control-value" id="eth-bias-val">50%</span></div>
+              <input type="range" id="eth-bias" min="0" max="100" step="5" value="50">
+              <div style="font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.5">
+                <span id="eth-bias-explain">偏差 50%：群体 B 的评分将被<strong style="color:var(--accent-rose)">压低 20 分</strong>，实际 70 分的候选人只会被算法看到 50 分</span>
+              </div>
+            </div>
+            <div class="control-group">
+              <div class="control-label">样本量 <span class="control-value" id="eth-n-val">200</span></div>
+              <input type="range" id="eth-n" min="50" max="400" step="50" value="200">
+            </div>
+            <div class="btn-group" style="margin-top:6px">
+              <button class="btn btn-primary" id="eth-run-btn"><i class="fas fa-play"></i> 运行模拟</button>
+              <button class="btn btn-secondary btn-sm" id="eth-reset-btn"><i class="fas fa-redo"></i> 重置</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-balance-scale"></i> 核心原则</div>
+            <div class="ethics-principles">
+              <div class="ep-card"><h5>⚖️ 公平性</h5><p>算法不应对任何群体产生系统性歧视</p></div>
+              <div class="ep-card"><h5>🔍 透明性</h5><p>模型决策过程应可解释、可审计</p></div>
+              <div class="ep-card"><h5>📋 问责制</h5><p>AI 系统的开发者需对其影响负责</p></div>
+              <div class="ep-card"><h5>🔒 隐私</h5><p>尊重用户数据隐私和知情同意权</p></div>
+            </div>
+          </div>
+          <div class="info-box"><i class="fas fa-info-circle"></i> <strong>什么是数据偏差？</strong> 假设某公司用历史招聘数据训练 AI：过去 B 群体因偏见被录用得较少，AI 就"学到"了 B 群体=低绩效。即使 B 群体候选人实际能力与 A 群体相当，AI 也会系统性地给 B 群体打更低的分。<br><strong>模拟说明：</strong>圆点是候选人，纵轴代表真实能力，虚线是录用门槛。偏差越高，B 群体的门槛越被抬高——能力 70 分的 B 候选人，在 AI 眼中可能只有 50 分。<strong>有偏的数据→有偏的 AI→不公平的决策</strong>。</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== Welcome Guide Overlay ===== -->
+  <div class="overlay" id="guide-overlay">
+    <div class="overlay-box">
+      <button class="overlay-x" onclick="hideOverlay('guide-overlay')"><i class="fas fa-times"></i></button>
+      <h2>👋 欢迎来到 AI 可视化实验室</h2>
+      <p>这是一个交互式人工智能算法学习平台，帮助你通过<strong>动手实验</strong>理解核心算法原理。</p>
+      <div class="guide-steps">
+        <div class="guide-step"><div class="guide-num">1</div><div><h4>🧠 神经网络游乐场</h4><p>构建网络、选择数据模式、实时观察训练过程和决策边界的演变</p></div></div>
+        <div class="guide-step"><div class="guide-num">2</div><div><h4>🎯 分类算法实验</h4><p>点击画布添加数据点，比较 KNN 和感知机的决策边界差异</p></div></div>
+        <div class="guide-step"><div class="guide-num">3</div><div><h4>🔮 聚类分析实验</h4><p>逐步观察 K-Means 算法的质心移动和簇的形成过程</p></div></div>
+        <div class="guide-step"><div class="guide-num">4</div><div><h4>📈 回归分析实验</h4><p>调整多项式阶数，直观理解欠拟合与过拟合现象</p></div></div>
+        <div class="guide-step"><div class="guide-num">5</div><div><h4>⚡ 激活函数图鉴</h4><p>比较六种常用激活函数的形状和导数特征</p></div></div>
+        <div class="guide-step"><div class="guide-num">6</div><div><h4>🛡️ AI 伦理与公平性</h4><p>通过偏差模拟，理解数据偏差如何导致算法歧视</p></div></div>
+      </div>
+      <p style="color:var(--accent-indigo);font-weight:600;font-size:14px"><i class="fas fa-lightbulb"></i> 提示：右下角的 AI 助手（基于国产 DeepSeek 大模型）可以随时回答你关于算法的问题！</p>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="hideOverlay('guide-overlay')"><i class="fas fa-rocket"></i> 开始探索</button>
+    </div>
+  </div>
+
+  <!-- ===== Help Overlay ===== -->
+  <div class="overlay" id="help-overlay">
+    <div class="overlay-box">
+      <button class="overlay-x" onclick="hideOverlay('help-overlay')"><i class="fas fa-times"></i></button>
+      <h2>📖 使用帮助</h2>
+      <h3>基本操作</h3>
+      <ul>
+        <li><strong>添加数据点</strong>：在分类、聚类、回归模块的画布上<strong>点击</strong>即可添加数据</li>
+        <li><strong>切换模块</strong>：点击左侧导航栏（移动端为底部标签栏）切换不同实验</li>
+        <li><strong>调整参数</strong>：拖动右侧滑块实时调整算法参数</li>
+        <li><strong>导出图片</strong>：点击画布右上角的 📷 按钮保存当前可视化</li>
+      </ul>
+      <h3>神经网络模块</h3>
+      <ul>
+        <li>选择数据分布模式（圆形/XOR/螺旋/月牙）</li>
+        <li>调整隐藏层数和每层神经元数量来改变网络容量</li>
+        <li>点击「开始训练」后，决策边界、损失曲线和网络权重将实时更新</li>
+        <li>尝试不同的激活函数，观察它们对训练效果的影响</li>
+      </ul>
+      <h3>分类模块</h3>
+      <ul>
+        <li>切换类别 A/B，然后在画布上点击放置不同类别的数据点</li>
+        <li>KNN 算法：调整 K 值观察决策边界的平滑程度变化</li>
+        <li>感知机算法：观察线性决策边界的局限性</li>
+      </ul>
+      <h3>聚类模块</h3>
+      <ul>
+        <li>点击「单步」逐步观察每一轮的分配和更新过程</li>
+        <li>点击「播放」自动演示直至收敛</li>
+        <li>比较随机初始化和 K-Means++ 初始化的差异</li>
+      </ul>
+      <h3>回归模块</h3>
+      <ul>
+        <li>阶数 1 = 线性回归（可能欠拟合）</li>
+        <li>阶数过高 = 过拟合（曲线穿过每个点但泛化能力差）</li>
+        <li>增大正则化 λ 可以约束模型复杂度，缓解过拟合</li>
+      </ul>
+      <h3>AI 伦理模块</h3>
+      <ul>
+        <li>偏差=0% 时，模型对两个群体一视同仁</li>
+        <li>偏差越高，群体 B 的合格成员越容易被错误拒绝</li>
+        <li>这演示了为什么训练数据的公平性对 AI 至关重要</li>
+      </ul>
+      <h3>算法公式速查</h3>
+      <p><strong>KNN</strong>: ŷ = mode(y<sub>i</sub> | x<sub>i</sub> ∈ N<sub>k</sub>(x))</p>
+      <p><strong>感知机</strong>: ŷ = sign(w·x + b), Δw = η(y − ŷ)x</p>
+      <p><strong>K-Means</strong>: μ<sub>k</sub> = (1/|C<sub>k</sub>|) Σ x<sub>i</sub></p>
+      <p><strong>多项式回归</strong>: ŷ = θ₀ + θ₁x + θ₂x² + ... + θ<sub>n</sub>x<sup>n</sup></p>
+      <p><strong>交叉熵损失</strong>: L = −[y log(ŷ) + (1−y) log(1−ŷ)]</p>
+    </div>
+  </div>
+
+  <!-- ===== About Overlay ===== -->
+  <div class="overlay" id="about-overlay">
+    <div class="overlay-box">
+      <button class="overlay-x" onclick="hideOverlay('about-overlay')"><i class="fas fa-times"></i></button>
+      <h2>💡 关于本项目</h2>
+      <h3>项目简介</h3>
+      <p><strong>AI 算法可视化实验室</strong>是一款面向学生的交互式教育工具，旨在通过图形化、可操作的界面降低人工智能算法学习的认知门槛。学生可以动手构建模型、调整参数、观察实时变化，在实践中建立对核心算法的直觉理解。</p>
+      <h3>教育理念</h3>
+      <ul>
+        <li><strong>以人为本</strong>：以学生的认知发展为中心，遵循"做中学"教育规律</li>
+        <li><strong>价值引导</strong>：融入 AI 伦理模块，引导学生关注技术的社会责任</li>
+        <li><strong>AI 赋能</strong>：本项目借助生成式 AI 辅助开发，体现人机协作的终身学习理念</li>
+        <li><strong>开源共享</strong>：完全基于 Web 标准（HTML/CSS/JS），无需安装，即开即用，代码开源</li>
+      </ul>
+      <h3>技术特色</h3>
+      <ul>
+        <li>纯前端实现，零依赖后端，任何现代浏览器即可运行</li>
+        <li>6 大交互模块覆盖分类、回归、聚类、神经网络、激活函数、AI 伦理</li>
+        <li>实时可视化训练过程，支持参数即时调整</li>
+        <li>集成 AI 学习助手（国产 DeepSeek 大模型），配置 API Key 即可在线使用</li>
+        <li>响应式设计，支持桌面和移动端</li>
+        <li>自动适配深色/浅色模式</li>
+      </ul>
+      <h3>适用场景</h3>
+      <p>高校《人工智能导论》《机器学习》课程辅助教学、中学信息技术 AI 科普、自学入门、教师课堂演示等。</p>
+      <h3>开源协议</h3>
+      <p>本项目采用 <strong>MIT License</strong> 开源协议发布，欢迎自由使用、修改和分发。</p>
+      <p style="color:var(--text-muted);font-size:13px;margin-top:12px">版本 1.0 · 借助生成式 AI 辅助开发 · 2025</p>
+    </div>
+  </div>
+
+  <!-- ===== AI Assistant ===== -->
+  <button class="ai-fab" id="ai-fab" title="AI 学习助手 (DeepSeek)"><i class="fas fa-robot"></i></button>
+  <div class="ai-panel" id="ai-panel">
+    <div class="ai-panel-hd">
+      <h4><i class="fas fa-robot"></i> AI 助手 <span style="font-size:12px;font-weight:400;color:var(--accent-cyan)">(DeepSeek)</span></h4>
+      <div style="display:flex;align-items:center;gap:4px">
+        <button id="ai-cfg-toggle" title="API 设置" style="font-size:14px"><i class="fas fa-cog"></i></button>
+        <button onclick="document.getElementById('ai-panel').classList.remove('show')" title="关闭"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+    <!-- DeepSeek API Config -->
+    <div id="ai-cfg-panel" style="display:none;padding:10px 12px;background:var(--bg-primary);border-bottom:1px solid var(--border);font-size:13px">
+      <div style="color:var(--text-secondary);margin-bottom:6px;line-height:1.5">
+        <strong>🔗 状态：</strong><span id="ai-mode-label" style="color:var(--accent-amber)">未配置</span>
+      </div>
+      <div id="ai-apikey-area">
+        <div style="color:var(--text-muted);font-size:12px;margin-bottom:4px;line-height:1.5">输入你的 <a href="https://platform.deepseek.com/api_keys" target="_blank" style="color:var(--accent-cyan)">DeepSeek API Key</a> 即可启用 AI 助手（免费注册即可获取）：</div>
+        <div style="display:flex;gap:6px">
+          <input type="password" id="ai-apikey-input" placeholder="sk-..." style="flex:1;padding:6px 8px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-mono);font-size:13px;outline:none">
+          <button id="ai-apikey-save" class="btn btn-primary btn-sm" style="white-space:nowrap">保存</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">🔒 密钥仅存于当前页面内存，刷新即失效，不会上传至任何服务器</div>
+      </div>
+    </div>
+    <div class="ai-body" id="ai-chat-body">
+      <div class="ai-msg bot">你好！我是基于国产 DeepSeek 大模型的 AI 学习助手 🤖<br><br>👉 首次使用请点击右上角 ⚙️ 配置 API Key<br>　　（<a href="https://platform.deepseek.com/api_keys" target="_blank" style="color:var(--accent-cyan)">点此免费注册获取</a>）<br><br>配置后即可直接提问关于算法原理、参数含义、实验现象等任何问题。</div>
+    </div>
+    <div class="ai-input">
+      <input type="text" id="ai-input-field" placeholder="输入你的问题..." style="font-size:18px">
+      <button id="ai-send-btn"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+
+  <div class="mobile-nav">
+    <div class="mobile-nav-inner">
+      <div class="mob-nav-item active" data-tab="nn"><i class="fas fa-brain"></i><span>神经网络</span></div>
+      <div class="mob-nav-item" data-tab="classify"><i class="fas fa-crosshairs"></i><span>分类</span></div>
+      <div class="mob-nav-item" data-tab="cluster"><i class="fas fa-object-group"></i><span>聚类</span></div>
+      <div class="mob-nav-item" data-tab="regress"><i class="fas fa-chart-line"></i><span>回归</span></div>
+      <div class="mob-nav-item" data-tab="activation"><i class="fas fa-bolt"></i><span>激活函数</span></div>
+      <div class="mob-nav-item" data-tab="ethics"><i class="fas fa-shield-alt"></i><span>伦理</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DARK MODE DETECTION
+   ============================================================ */
+if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+  document.documentElement.classList.add('light');
+}
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => {
+  if (e.matches) document.documentElement.classList.add('light');
+  else document.documentElement.classList.remove('light');
+});
+
+/* ============================================================
+   TAB NAVIGATION
+   ============================================================ */
+const navItems = document.querySelectorAll('.nav-item, .mob-nav-item');
+const tabContents = document.querySelectorAll('.tab-content');
+let currentTab = 'nn';
+
+function switchTab(tabId) {
+  currentTab = tabId;
+  navItems.forEach(n => n.classList.toggle('active', n.dataset.tab === tabId));
+  tabContents.forEach(t => t.classList.toggle('active', t.id === 'tab-' + tabId));
+  // Resize canvases in the new tab
+  requestAnimationFrame(() => resizeAllCanvases());
+}
+navItems.forEach(n => n.addEventListener('click', () => switchTab(n.dataset.tab)));
+
+/* ============================================================
+   UTILITY FUNCTIONS
+   ============================================================ */
+function resizeCanvas(canvas) {
+  const parent = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const w = parent.clientWidth;
+  const h = parent.clientHeight;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
+  }
+  return false;
+}
+function resizeAllCanvases() {
+  const ids = {
+    nn: ['nn-arch-canvas','nn-loss-canvas','nn-boundary-canvas'],
+    classify: ['classify-canvas'],
+    cluster: ['cluster-canvas'],
+    regress: ['regress-canvas'],
+    ethics: ['ethics-canvas'],
+  };
+  const arr = ids[currentTab] || [];
+  arr.forEach(id => {
+    const c = document.getElementById(id);
+    if (c) { resizeCanvas(c); }
+  });
+  // Redraw current tab
+  if (currentTab === 'nn') { drawNNArch(); drawNNBoundary(); drawNNLoss(); }
+  else if (currentTab === 'classify') drawClassify();
+  else if (currentTab === 'cluster') drawCluster();
+  else if (currentTab === 'regress') drawRegress();
+  else if (currentTab === 'activation') drawAllActivations();
+  else if (currentTab === 'ethics' && typeof drawEthics === 'function') drawEthics();
+}
+window.addEventListener('resize', () => { requestAnimationFrame(resizeAllCanvases); });
+
+function rand(a, b) { return Math.random() * (b - a) + a; }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function getCS() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    bg: s.getPropertyValue('--bg-primary').trim(),
+    card: s.getPropertyValue('--bg-card').trim(),
+    border: s.getPropertyValue('--border').trim(),
+    text: s.getPropertyValue('--text-primary').trim(),
+    textSec: s.getPropertyValue('--text-secondary').trim(),
+    muted: s.getPropertyValue('--text-muted').trim(),
+    indigo: s.getPropertyValue('--accent-indigo').trim(),
+    cyan: s.getPropertyValue('--accent-cyan').trim(),
+    emerald: s.getPropertyValue('--accent-emerald').trim(),
+    amber: s.getPropertyValue('--accent-amber').trim(),
+    rose: s.getPropertyValue('--accent-rose').trim(),
+    purple: s.getPropertyValue('--accent-purple').trim(),
+  };
+}
+
+/* palette for clusters */
+const CLUSTER_COLORS = ['#818cf8','#22d3ee','#34d399','#fbbf24','#fb7185','#a78bfa','#f97316','#06b6d4'];
+const CLUSTER_COLORS_DIM = ['rgba(129,140,248,.18)','rgba(34,211,238,.18)','rgba(52,211,153,.18)','rgba(251,191,36,.18)','rgba(251,113,133,.18)','rgba(167,139,250,.18)','rgba(249,115,22,.18)','rgba(6,182,212,.18)'];
+
+function getCanvasMousePos(canvas, e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  return { x: cx, y: cy };
+}
+
+/* ============================================================
+   ACTIVATION FUNCTIONS (shared)
+   ============================================================ */
+function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+function sigmoidDeriv(x) { const s = sigmoid(x); return s * (1 - s); }
+function tanhFn(x) { return Math.tanh(x); }
+function tanhDeriv(x) { const t = Math.tanh(x); return 1 - t * t; }
+function relu(x) { return Math.max(0, x); }
+function reluDeriv(x) { return x > 0 ? 1 : 0; }
+function leakyRelu(x, a) { a = a || 0.01; return x > 0 ? x : a * x; }
+function leakyReluDeriv(x, a) { a = a || 0.01; return x > 0 ? 1 : a; }
+function eluFn(x, a) { a = a || 1; return x > 0 ? x : a * (Math.exp(x) - 1); }
+function eluDeriv(x, a) { a = a || 1; return x > 0 ? 1 : a * Math.exp(x); }
+function swish(x) { return x * sigmoid(x); }
+function swishDeriv(x) { const s = sigmoid(x); return s + x * s * (1 - s); }
+
+function getActivationFn(name) {
+  switch (name) {
+    case 'sigmoid': return sigmoid;
+    case 'tanh': return tanhFn;
+    case 'relu': return relu;
+    case 'leaky_relu': return (x) => leakyRelu(x, 0.01);
+    case 'elu': return (x) => eluFn(x, 1);
+    case 'swish': return swish;
+    default: return relu;
+  }
+}
+function getActivationDeriv(name) {
+  switch (name) {
+    case 'sigmoid': return sigmoidDeriv;
+    case 'tanh': return tanhDeriv;
+    case 'relu': return reluDeriv;
+    case 'leaky_relu': return (x) => leakyReluDeriv(x, 0.01);
+    case 'elu': return (x) => eluDeriv(x, 1);
+    case 'swish': return swishDeriv;
+    default: return reluDeriv;
+  }
+}
+
+/* ============================================================
+   NEURAL NETWORK MODULE
+   ============================================================ */
+const nnState = {
+  data: [], labels: [],
+  net: null,
+  training: false,
+  epoch: 0,
+  lossHistory: [],
+  animId: null,
+};
+
+/* Simple feedforward neural network */
+class SimpleNN {
+  constructor(layerSizes, activationName) {
+    this.layers = layerSizes;
+    this.actName = activationName;
+    this.act = getActivationFn(activationName);
+    this.actDeriv = getActivationDeriv(activationName);
+    this.W = []; this.b = [];
+    for (let i = 0; i < layerSizes.length - 1; i++) {
+      const fan_in = layerSizes[i];
+      const fan_out = layerSizes[i + 1];
+      const scale = Math.sqrt(2 / fan_in);
+      const w = [];
+      for (let r = 0; r < fan_out; r++) {
+        const row = [];
+        for (let c = 0; c < fan_in; c++) row.push((Math.random() * 2 - 1) * scale);
+        w.push(row);
+      }
+      this.W.push(w);
+      this.b.push(new Array(fan_out).fill(0));
+    }
+  }
+  forward(x) {
+    let a = x.slice();
+    this.as = [a.slice()];
+    this.zs = [];
+    for (let l = 0; l < this.W.length; l++) {
+      const z = [];
+      for (let j = 0; j < this.W[l].length; j++) {
+        let sum = this.b[l][j];
+        for (let k = 0; k < a.length; k++) sum += this.W[l][j][k] * a[k];
+        z.push(sum);
+      }
+      this.zs.push(z);
+      if (l < this.W.length - 1) {
+        a = z.map(v => this.act(v));
+      } else {
+        a = z.map(v => sigmoid(v));
+      }
+      this.as.push(a.slice());
+    }
+    return a;
+  }
+  backward(target, lr) {
+    const L = this.W.length;
+    const deltas = new Array(L);
+    // Output layer delta
+    const outA = this.as[L];
+    const outZ = this.zs[L - 1];
+    deltas[L - 1] = outA.map((a, i) => (a - target[i]) * a * (1 - a));
+    // Hidden layers
+    for (let l = L - 2; l >= 0; l--) {
+      const d = [];
+      for (let j = 0; j < this.W[l].length; j++) {
+        let sum = 0;
+        for (let k = 0; k < this.W[l + 1].length; k++) sum += this.W[l + 1][k][j] * deltas[l + 1][k];
+        d.push(sum * this.actDeriv(this.zs[l][j]));
+      }
+      deltas[l] = d;
+    }
+    // Update weights
+    for (let l = 0; l < L; l++) {
+      for (let j = 0; j < this.W[l].length; j++) {
+        for (let k = 0; k < this.W[l][j].length; k++) {
+          this.W[l][j][k] -= lr * deltas[l][j] * this.as[l][k];
+        }
+        this.b[l][j] -= lr * deltas[l][j];
+      }
+    }
+  }
+  paramCount() {
+    let c = 0;
+    for (let l = 0; l < this.W.length; l++) {
+      c += this.W[l].length * this.W[l][0].length + this.b[l].length;
+    }
+    return c;
+  }
+}
+
+function generateNNData() {
+  const pattern = document.getElementById('nn-data-pattern').value;
+  const n = parseInt(document.getElementById('nn-samples').value);
+  const noise = parseFloat(document.getElementById('nn-noise').value);
+  const data = []; const labels = [];
+  for (let i = 0; i < n; i++) {
+    let x, y, label;
+    if (pattern === 'circle') {
+      const angle = rand(0, Math.PI * 2);
+      const r = rand(0, 1);
+      x = Math.cos(angle) * r;
+      y = Math.sin(angle) * r;
+      label = r < 0.5 ? 0 : 1;
+      x += (Math.random() - 0.5) * noise;
+      y += (Math.random() - 0.5) * noise;
+    } else if (pattern === 'xor') {
+      x = rand(-1, 1); y = rand(-1, 1);
+      label = (x * y > 0) ? 1 : 0;
+      x += (Math.random() - 0.5) * noise;
+      y += (Math.random() - 0.5) * noise;
+    } else if (pattern === 'spiral') {
+      label = i < n / 2 ? 0 : 1;
+      const t = (i % (n / 2)) / (n / 2) * 2 * Math.PI + label * Math.PI;
+      const r2 = t / (2 * Math.PI) * 0.8;
+      x = r2 * Math.cos(t) + (Math.random() - 0.5) * noise * 0.5;
+      y = r2 * Math.sin(t) + (Math.random() - 0.5) * noise * 0.5;
+    } else { // moon
+      label = i < n / 2 ? 0 : 1;
+      const angle2 = rand(0, Math.PI);
+      if (label === 0) {
+        x = Math.cos(angle2) + (Math.random() - 0.5) * noise;
+        y = Math.sin(angle2) + (Math.random() - 0.5) * noise;
+      } else {
+        x = 1 - Math.cos(angle2) + (Math.random() - 0.5) * noise;
+        y = 1 - Math.sin(angle2) - 0.5 + (Math.random() - 0.5) * noise;
+      }
+      x -= 0.5; y -= 0.25;
+    }
+    data.push([x, y]);
+    labels.push(label);
+  }
+  nnState.data = data;
+  nnState.labels = labels;
+}
+
+function buildNNNetwork() {
+  const nLayers = parseInt(document.getElementById('nn-layers').value);
+  const nNeurons = parseInt(document.getElementById('nn-neurons').value);
+  const actName = document.getElementById('nn-activation').value;
+  const sizes = [2];
+  for (let i = 0; i < nLayers; i++) sizes.push(nNeurons);
+  sizes.push(1);
+  nnState.net = new SimpleNN(sizes, actName);
+  nnState.epoch = 0;
+  nnState.lossHistory = [];
+  document.getElementById('nn-params-val').textContent = nnState.net.paramCount();
+  document.getElementById('nn-epoch-val').textContent = '0';
+  document.getElementById('nn-loss-val').textContent = '—';
+  document.getElementById('nn-acc-val').textContent = '—';
+}
+
+function drawNNArch() {
+  const canvas = document.getElementById('nn-arch-canvas');
+  if (!canvas.parentElement.clientWidth) return;
+  resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const cs = getCS();
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  if (!nnState.net) return;
+  const layers = nnState.net.layers;
+  const nL = layers.length;
+  const maxN = Math.max(...layers);
+  const padX = 40; const padY = 24;
+  const layerGap = (w - padX * 2) / (nL - 1);
+  const nodeR = Math.min(12, (h - padY * 2) / maxN / 2.5);
+  const positions = [];
+  for (let l = 0; l < nL; l++) {
+    const x = padX + l * layerGap;
+    const n = layers[l];
+    const totalH = (n - 1) * (nodeR * 2.5);
+    const startY = h / 2 - totalH / 2;
+    const pos = [];
+    for (let i = 0; i < n; i++) pos.push({ x, y: startY + i * (nodeR * 2.5) });
+    positions.push(pos);
+  }
+  // Draw connections
+  for (let l = 0; l < nL - 1; l++) {
+    for (let i = 0; i < positions[l].length; i++) {
+      for (let j = 0; j < positions[l + 1].length; j++) {
+        const wVal = nnState.net.W[l][j][i];
+        const absW = Math.min(Math.abs(wVal), 3);
+        const alpha = 0.1 + absW / 3 * 0.5;
+        const color = wVal > 0 ? cs.cyan : cs.rose;
+        ctx.beginPath();
+        ctx.moveTo(positions[l][i].x, positions[l][i].y);
+        ctx.lineTo(positions[l + 1][j].x, positions[l + 1][j].y);
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 0.5 + absW / 3 * 2;
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  // Draw nodes
+  const layerLabels = ['输入'];
+  for (let l = 1; l < nL - 1; l++) layerLabels.push('隐藏' + l);
+  layerLabels.push('输出');
+  for (let l = 0; l < nL; l++) {
+    for (let i = 0; i < positions[l].length; i++) {
+      const p = positions[l][i];
+      let activation = 0.5;
+      if (nnState.net.as && nnState.net.as.length > l) {
+        const vals = nnState.net.as[l];
+        if (vals && vals.length > i) activation = clamp(vals[i], 0, 1);
+      }
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, nodeR);
+      const intensity = Math.round(activation * 255);
+      const r = l === nL - 1 ? intensity : 80 + intensity * 0.3;
+      const g = 100 + intensity * 0.5;
+      const b = 200 + intensity * 0.2;
+      grad.addColorStop(0, `rgba(${Math.round(r)},${Math.round(g)},${Math.round(Math.min(255,b))},1)`);
+      grad.addColorStop(1, `rgba(${Math.round(r*0.4)},${Math.round(g*0.4)},${Math.round(Math.min(255,b*0.4))},0.8)`);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = cs.border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // Layer label
+    const firstP = positions[l][0];
+    ctx.fillStyle = cs.muted;
+    ctx.font = '12px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    ctx.textAlign = 'center';
+    ctx.fillText(layerLabels[l], firstP.x, padY - 6);
+  }
+}
+
+function drawNNBoundary() {
+  const canvas = document.getElementById('nn-boundary-canvas');
+  if (!canvas.parentElement.clientWidth) return;
+  resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const cs = getCS();
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const pad = 16;
+  const dataRange = 1.5;
+  function toCanvasX(x) { return pad + (x + dataRange) / (2 * dataRange) * (w - pad * 2); }
+  function toCanvasY(y) { return h - pad - (y + dataRange) / (2 * dataRange) * (h - pad * 2); }
+  // Draw decision boundary if network exists
+  if (nnState.net && nnState.epoch > 0) {
+    const res = 4;
+    for (let px = 0; px < w; px += res) {
+      for (let py = 0; py < h; py += res) {
+        const x = (px - pad) / (w - pad * 2) * 2 * dataRange - dataRange;
+        const y = ((h - py) - pad) / (h - pad * 2) * 2 * dataRange - dataRange;
+        const out = nnState.net.forward([x, y])[0];
+        const c0 = [34, 211, 238]; // cyan
+        const c1 = [251, 113, 133]; // rose
+        const t = clamp(out, 0, 1);
+        const r = Math.round(c0[0] * (1 - t) + c1[0] * t);
+        const g = Math.round(c0[1] * (1 - t) + c1[1] * t);
+        const b = Math.round(c0[2] * (1 - t) + c1[2] * t);
+        ctx.fillStyle = `rgba(${r},${g},${b},0.25)`;
+        ctx.fillRect(px, py, res, res);
+      }
+    }
+  }
+  // Draw grid
+  ctx.strokeStyle = cs.border;
+  ctx.lineWidth = 0.5;
+  ctx.globalAlpha = 0.3;
+  for (let gx = -1; gx <= 1; gx += 0.5) {
+    const cx = toCanvasX(gx);
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+  }
+  for (let gy = -1; gy <= 1; gy += 0.5) {
+    const cy = toCanvasY(gy);
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Draw data points
+  nnState.data.forEach((pt, i) => {
+    const cx = toCanvasX(pt[0]);
+    const cy = toCanvasY(pt[1]);
+    const label = nnState.labels[i];
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = label === 0 ? cs.cyan : cs.rose;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  });
+}
+
+function drawNNLoss() {
+  const canvas = document.getElementById('nn-loss-canvas');
+  if (!canvas.parentElement.clientWidth) return;
+  resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const cs = getCS();
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const history = nnState.lossHistory;
+  if (history.length < 2) return;
+  const pad = 8;
+  const maxLoss = Math.max(...history, 0.5);
+  ctx.beginPath();
+  for (let i = 0; i < history.length; i++) {
+    const x = pad + i / (history.length - 1) * (w - pad * 2);
+    const y = h - pad - (history[i] / maxLoss) * (h - pad * 2);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = cs.indigo;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Gradient fill
+  const grd = ctx.createLinearGradient(0, 0, 0, h);
+  grd.addColorStop(0, 'rgba(129,140,248,0.15)');
+  grd.addColorStop(1, 'rgba(129,140,248,0)');
+  ctx.lineTo(pad + (w - pad * 2), h);
+  ctx.lineTo(pad, h);
+  ctx.closePath();
+  ctx.fillStyle = grd;
+  ctx.fill();
+}
+
+function trainNNStep() {
+  const net = nnState.net;
+  if (!net) return;
+  const lr = parseFloat(document.getElementById('nn-lr').value);
+  const batchSize = parseInt(document.getElementById('nn-batch').value);
+  const indices = shuffle(Array.from({ length: nnState.data.length }, (_, i) => i));
+  let totalLoss = 0; let correct = 0;
+  for (let b = 0; b < indices.length; b += batchSize) {
+    const batch = indices.slice(b, b + batchSize);
+    batch.forEach(idx => {
+      const out = net.forward(nnState.data[idx]);
+      net.backward([nnState.labels[idx]], lr);
+      const loss = -nnState.labels[idx] * Math.log(out[0] + 1e-7) - (1 - nnState.labels[idx]) * Math.log(1 - out[0] + 1e-7);
+      totalLoss += loss;
+      if ((out[0] > 0.5 ? 1 : 0) === nnState.labels[idx]) correct++;
+    });
+  }
+  nnState.epoch++;
+  const avgLoss = totalLoss / nnState.data.length;
+  const acc = correct / nnState.data.length;
+  nnState.lossHistory.push(avgLoss);
+  document.getElementById('nn-epoch-val').textContent = nnState.epoch;
+  document.getElementById('nn-loss-val').textContent = avgLoss.toFixed(4);
+  document.getElementById('nn-acc-val').textContent = (acc * 100).toFixed(1) + '%';
+}
+
+function nnTrainLoop() {
+  if (!nnState.training) return;
+  const stepsPerFrame = 2;
+  for (let i = 0; i < stepsPerFrame; i++) trainNNStep();
+  drawNNArch();
+  drawNNBoundary();
+  drawNNLoss();
+  nnState.animId = requestAnimationFrame(nnTrainLoop);
+}
+
+document.getElementById('nn-train-btn').addEventListener('click', function() {
+  if (nnState.training) {
+    nnState.training = false;
+    this.innerHTML = '<i class="fas fa-play"></i> 继续训练';
+    cancelAnimationFrame(nnState.animId);
+    return;
+  }
+  if (!nnState.net || nnState.epoch === 0) buildNNNetwork();
+  if (nnState.data.length === 0) generateNNData();
+  nnState.training = true;
+  this.innerHTML = '<i class="fas fa-pause"></i> 暂停';
+  nnTrainLoop();
+});
+
+document.getElementById('nn-reset-btn').addEventListener('click', () => {
+  nnState.training = false;
+  cancelAnimationFrame(nnState.animId);
+  document.getElementById('nn-train-btn').innerHTML = '<i class="fas fa-play"></i> 开始训练';
+  buildNNNetwork();
+  drawNNArch();
+  drawNNBoundary();
+  drawNNLoss();
+});
+
+document.getElementById('nn-regen-data').addEventListener('click', () => {
+  generateNNData();
+  drawNNBoundary();
+});
+
+// NN slider labels
+['nn-samples','nn-noise','nn-layers','nn-neurons','nn-lr','nn-batch'].forEach(id => {
+  const el = document.getElementById(id);
+  const valEl = document.getElementById(id.replace('nn-','nn-').replace(/-/g,'-') + '-val') ||
+    document.getElementById(id + '-val');
+  // find the value display
+  const valId = id === 'nn-samples' ? 'nn-sample-val' :
+    id === 'nn-noise' ? 'nn-noise-val' :
+    id === 'nn-layers' ? 'nn-layers-val' :
+    id === 'nn-neurons' ? 'nn-neurons-val' :
+    id === 'nn-lr' ? 'nn-lr-val' :
+    'nn-batch-val';
+  const vEl = document.getElementById(valId);
+  if (el && vEl) {
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      vEl.textContent = Number.isInteger(v) ? v : v.toFixed(el.step && el.step.includes('.') ? el.step.split('.')[1].length : 2);
+    });
+  }
+});
+
+/* ============================================================
+   CLASSIFICATION MODULE
+   ============================================================ */
+const clsState = {
+  points: [], // {x, y, label}
+  currentClass: 0,
+  boundary: null, // ImageData or array
+  perceptronW: null,
+};
+
+const clsCanvas = document.getElementById('classify-canvas');
+
+function getClsNormCoords(canvasX, canvasY) {
+  const w = clsCanvas.parentElement.clientWidth;
+  const h = clsCanvas.parentElement.clientHeight;
+  return { x: canvasX / w, y: canvasY / h };
+}
+
+clsCanvas.addEventListener('click', e => {
+  const pos = getCanvasMousePos(clsCanvas, e);
+  const norm = getClsNormCoords(pos.x, pos.y);
+  clsState.points.push({ x: norm.x, y: norm.y, label: clsState.currentClass });
+  updateClsCountBadge();
+  drawClassify();
+});
+clsCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (e.changedTouches && e.changedTouches.length > 0) {
+    const pos = getCanvasMousePos(clsCanvas, { clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY });
+    const norm = getClsNormCoords(pos.x, pos.y);
+    clsState.points.push({ x: norm.x, y: norm.y, label: clsState.currentClass });
+    updateClsCountBadge();
+    drawClassify();
+  }
+});
+
+function updateClsCountBadge() {
+  const a = clsState.points.filter(p => p.label === 0).length;
+  const b = clsState.points.filter(p => p.label === 1).length;
+  document.getElementById('cls-count-badge').textContent = `A:${a} B:${b}`;
+}
+
+document.querySelectorAll('.class-toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const cls = parseInt(btn.dataset.class);
+    clsState.currentClass = cls;
+    document.querySelectorAll('.class-toggle-btn').forEach(b => {
+      b.classList.remove('active-a', 'active-b');
+    });
+    btn.classList.add(cls === 0 ? 'active-a' : 'active-b');
+  });
+});
+
+document.getElementById('cls-clear').addEventListener('click', () => {
+  clsState.points = [];
+  clsState.boundary = null;
+  updateClsCountBadge();
+  document.getElementById('cls-acc-val').textContent = '—';
+  document.getElementById('cls-time-val').textContent = '—';
+  drawClassify();
+});
+
+document.getElementById('cls-gen-data').addEventListener('click', () => {
+  clsState.points = [];
+  for (let i = 0; i < 60; i++) {
+    const label = i < 30 ? 0 : 1;
+    let x, y;
+    if (label === 0) {
+      x = rand(0.1, 0.5); y = rand(0.1, 0.5);
+    } else {
+      x = rand(0.5, 0.9); y = rand(0.5, 0.9);
+    }
+    x += rand(-0.12, 0.12);
+    y += rand(-0.12, 0.12);
+    clsState.points.push({ x: clamp(x, 0.02, 0.98), y: clamp(y, 0.02, 0.98), label });
+  }
+  clsState.boundary = null;
+  updateClsCountBadge();
+  drawClassify();
+});
+
+document.getElementById('cls-algo').addEventListener('change', () => {
+  const algo = document.getElementById('cls-algo').value;
+  document.getElementById('cls-k-group').style.display = algo === 'knn' ? '' : 'none';
+  document.getElementById('cls-plr-group').style.display = algo === 'perceptron' ? '' : 'none';
+});
+
+document.getElementById('cls-k').addEventListener('input', e => {
+  document.getElementById('cls-k-val').textContent = e.target.value;
+});
+document.getElementById('cls-plr').addEventListener('input', e => {
+  document.getElementById('cls-plr-val').textContent = parseFloat(e.target.value).toFixed(3);
+});
+
+document.getElementById('cls-run-btn').addEventListener('click', () => {
+  if (clsState.points.length < 3) return;
+  const algo = document.getElementById('cls-algo').value;
+  const t0 = performance.now();
+  if (algo === 'knn') runKNN();
+  else runPerceptron();
+  const elapsed = (performance.now() - t0).toFixed(1);
+  document.getElementById('cls-time-val').textContent = elapsed;
+  drawClassify();
+});
+
+function runKNN() {
+  const k = parseInt(document.getElementById('cls-k').value);
+  const w = clsCanvas.parentElement.clientWidth;
+  const h = clsCanvas.parentElement.clientHeight;
+  const res = 6;
+  const cols = Math.ceil(w / res);
+  const rows = Math.ceil(h / res);
+  const grid = new Array(cols * rows);
+  let correct = 0;
+  // For each grid cell
+  for (let gx = 0; gx < cols; gx++) {
+    for (let gy = 0; gy < rows; gy++) {
+      const px = (gx * res + res / 2) / w;
+      const py = (gy * res + res / 2) / h;
+      // Find k nearest neighbors
+      const dists = clsState.points.map((p, idx) => ({
+        d: Math.hypot(p.x - px, p.y - py),
+        label: p.label,
+        idx
+      }));
+      dists.sort((a, b) => a.d - b.d);
+      const kNearest = dists.slice(0, k);
+      const vote0 = kNearest.filter(d => d.label === 0).length;
+      const prediction = vote0 > k / 2 ? 0 : 1;
+      grid[gy * cols + gx] = prediction;
+    }
+  }
+  // Calculate accuracy
+  clsState.points.forEach(p => {
+    const gx = Math.floor(p.x * w / res);
+    const gy = Math.floor(p.y * h / res);
+    const pred = grid[clamp(gy, 0, rows - 1) * cols + clamp(gx, 0, cols - 1)];
+    if (pred === p.label) correct++;
+  });
+  document.getElementById('cls-acc-val').textContent = (correct / clsState.points.length * 100).toFixed(1) + '%';
+  clsState.boundary = { grid, cols, rows, res };
+}
+
+function runPerceptron() {
+  const lr = parseFloat(document.getElementById('cls-plr').value);
+  let w0 = rand(-0.5, 0.5), w1 = rand(-0.5, 0.5), bias = 0;
+  const epochs = 500;
+  for (let ep = 0; ep < epochs; ep++) {
+    const shuffled = shuffle(clsState.points);
+    shuffled.forEach(p => {
+      const pred = (p.x * w0 + p.y * w1 + bias) > 0 ? 1 : 0;
+      const err = p.label - pred;
+      w0 += lr * err * p.x;
+      w1 += lr * err * p.y;
+      bias += lr * err;
+    });
+  }
+  clsState.perceptronW = { w0, w1, bias };
+  // Calculate accuracy
+  let correct = 0;
+  clsState.points.forEach(p => {
+    const pred = (p.x * w0 + p.y * w1 + bias) > 0 ? 1 : 0;
+    if (pred === p.label) correct++;
+  });
+  document.getElementById('cls-acc-val').textContent = (correct / clsState.points.length * 100).toFixed(1) + '%';
+  clsState.boundary = null; // use perceptron line instead
+}
+
+function drawClassify() {
+  if (!clsCanvas.parentElement.clientWidth) return;
+  resizeCanvas(clsCanvas);
+  const ctx = clsCanvas.getContext('2d');
+  const cs = getCS();
+  const w = clsCanvas.parentElement.clientWidth;
+  const h = clsCanvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  // Draw boundary
+  if (clsState.boundary && clsState.boundary.grid) {
+    const { grid, cols, rows, res } = clsState.boundary;
+    for (let gx = 0; gx < cols; gx++) {
+      for (let gy = 0; gy < rows; gy++) {
+        const pred = grid[gy * cols + gx];
+        ctx.fillStyle = pred === 0 ? 'rgba(34,211,238,0.15)' : 'rgba(251,113,133,0.15)';
+        ctx.fillRect(gx * res, gy * res, res, res);
+      }
+    }
+  }
+  // Draw perceptron line
+  if (clsState.perceptronW && document.getElementById('cls-algo').value === 'perceptron') {
+    const { w0, w1, bias } = clsState.perceptronW;
+    // line: w0*x + w1*y + bias = 0
+    if (Math.abs(w1) > 1e-8) {
+      const y0 = -(w0 * 0 + bias) / w1;
+      const y1 = -(w0 * 1 + bias) / w1;
+      ctx.beginPath();
+      ctx.moveTo(0, y0 * h);
+      ctx.lineTo(w, y1 * h);
+      ctx.strokeStyle = cs.amber;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Color regions
+    const res = 6;
+    for (let px = 0; px < w; px += res) {
+      for (let py = 0; py < h; py += res) {
+        const nx = px / w;
+        const ny = py / h;
+        const pred = (nx * w0 + ny * w1 + bias) > 0 ? 1 : 0;
+        ctx.fillStyle = pred === 0 ? 'rgba(34,211,238,0.1)' : 'rgba(251,113,133,0.1)';
+        ctx.fillRect(px, py, res, res);
+      }
+    }
+  }
+  // Draw points
+  clsState.points.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x * w, p.y * h, 5, 0, Math.PI * 2);
+    ctx.fillStyle = p.label === 0 ? cs.cyan : cs.rose;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+}
+
+/* ============================================================
+   CLUSTERING MODULE
+   ============================================================ */
+const cluState = {
+  points: [], // {x, y}
+  centroids: [],
+  assignments: [],
+  iteration: 0,
+  converged: false,
+  playing: false,
+  animId: null,
+};
+
+const cluCanvas = document.getElementById('cluster-canvas');
+
+cluCanvas.addEventListener('click', e => {
+  const pos = getCanvasMousePos(cluCanvas, e);
+  const w = cluCanvas.parentElement.clientWidth;
+  const h = cluCanvas.parentElement.clientHeight;
+  cluState.points.push({ x: pos.x / w, y: pos.y / h });
+  cluState.centroids = [];
+  cluState.assignments = [];
+  cluState.iteration = 0;
+  cluState.converged = false;
+  updateCluBadges();
+  drawCluster();
+});
+cluCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (e.changedTouches && e.changedTouches.length > 0) {
+    const pos = getCanvasMousePos(cluCanvas, { clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY });
+    const w = cluCanvas.parentElement.clientWidth;
+    const h = cluCanvas.parentElement.clientHeight;
+    cluState.points.push({ x: pos.x / w, y: pos.y / h });
+    cluState.centroids = [];
+    cluState.assignments = [];
+    cluState.iteration = 0;
+    cluState.converged = false;
+    updateCluBadges();
+    drawCluster();
+  }
+});
+
+function updateCluBadges() {
+  document.getElementById('cluster-count-badge').textContent = `数据点: ${cluState.points.length}`;
+  document.getElementById('cluster-iter-badge').textContent = `迭代: ${cluState.iteration}`;
+  document.getElementById('clu-iter-val').textContent = cluState.iteration;
+  document.getElementById('clu-conv-val').textContent = cluState.converged ? '是' : '否';
+}
+
+document.getElementById('clu-k').addEventListener('input', e => {
+  document.getElementById('clu-k-val').textContent = e.target.value;
+});
+
+document.getElementById('clu-clear').addEventListener('click', () => {
+  cluState.points = [];
+  cluState.centroids = [];
+  cluState.assignments = [];
+  cluState.iteration = 0;
+  cluState.converged = false;
+  cluState.playing = false;
+  updateCluBadges();
+  drawCluster();
+});
+
+document.getElementById('clu-gen-data').addEventListener('click', () => {
+  cluState.points = [];
+  const k = parseInt(document.getElementById('clu-k').value);
+  const centers = [];
+  for (let i = 0; i < k; i++) centers.push({ x: rand(0.2, 0.8), y: rand(0.2, 0.8) });
+  for (let i = 0; i < 120; i++) {
+    const c = centers[i % k];
+    cluState.points.push({ x: clamp(c.x + rand(-0.1, 0.1), 0.02, 0.98), y: clamp(c.y + rand(-0.1, 0.1), 0.02, 0.98) });
+  }
+  cluState.centroids = [];
+  cluState.assignments = [];
+  cluState.iteration = 0;
+  cluState.converged = false;
+  updateCluBadges();
+  drawCluster();
+});
+
+function initCentroids() {
+  const k = parseInt(document.getElementById('clu-k').value);
+  const method = document.getElementById('clu-init').value;
+  cluState.centroids = [];
+  cluState.assignments = [];
+  cluState.iteration = 0;
+  cluState.converged = false;
+  if (method === 'random') {
+    const indices = shuffle(Array.from({ length: cluState.points.length }, (_, i) => i)).slice(0, k);
+    indices.forEach(idx => cluState.centroids.push({ ...cluState.points[idx] }));
+  } else {
+    // K-Means++
+    const first = Math.floor(Math.random() * cluState.points.length);
+    cluState.centroids.push({ ...cluState.points[first] });
+    for (let c = 1; c < k; c++) {
+      const dists = cluState.points.map(p => {
+        let minD = Infinity;
+        cluState.centroids.forEach(ct => {
+          const d = Math.hypot(p.x - ct.x, p.y - ct.y);
+          if (d < minD) minD = d;
+        });
+        return minD * minD;
+      });
+      const total = dists.reduce((a, b) => a + b, 0);
+      let r = Math.random() * total;
+      let chosen = 0;
+      for (let i = 0; i < dists.length; i++) {
+        r -= dists[i];
+        if (r <= 0) { chosen = i; break; }
+      }
+      cluState.centroids.push({ ...cluState.points[chosen] });
+    }
+  }
+}
+
+function kmeansStep() {
+  if (cluState.points.length < 2 || cluState.converged) return;
+  if (cluState.centroids.length === 0) initCentroids();
+  // Assign
+  const newAssign = cluState.points.map(p => {
+    let minD = Infinity, best = 0;
+    cluState.centroids.forEach((c, idx) => {
+      const d = Math.hypot(p.x - c.x, p.y - c.y);
+      if (d < minD) { minD = d; best = idx; }
+    });
+    return best;
+  });
+  // Update centroids
+  const k = cluState.centroids.length;
+  const sums = Array.from({ length: k }, () => ({ x: 0, y: 0, n: 0 }));
+  newAssign.forEach((a, i) => {
+    sums[a].x += cluState.points[i].x;
+    sums[a].y += cluState.points[i].y;
+    sums[a].n++;
+  });
+  let moved = false;
+  sums.forEach((s, i) => {
+    if (s.n > 0) {
+      const nx = s.x / s.n;
+      const ny = s.y / s.n;
+      if (Math.abs(nx - cluState.centroids[i].x) > 0.001 || Math.abs(ny - cluState.centroids[i].y) > 0.001) moved = true;
+      cluState.centroids[i] = { x: nx, y: ny };
+    }
+  });
+  cluState.assignments = newAssign;
+  cluState.iteration++;
+  if (!moved) cluState.converged = true;
+  updateCluBadges();
+}
+
+document.getElementById('clu-step-btn').addEventListener('click', () => {
+  kmeansStep();
+  drawCluster();
+});
+
+document.getElementById('clu-play-btn').addEventListener('click', function() {
+  if (cluState.playing) {
+    cluState.playing = false;
+    this.innerHTML = '<i class="fas fa-play"></i> 播放';
+    return;
+  }
+  cluState.playing = true;
+  this.innerHTML = '<i class="fas fa-pause"></i> 暂停';
+  function loop() {
+    if (!cluState.playing || cluState.converged) {
+      cluState.playing = false;
+      document.getElementById('clu-play-btn').innerHTML = '<i class="fas fa-play"></i> 播放';
+      return;
+    }
+    kmeansStep();
+    drawCluster();
+    setTimeout(loop, 500);
+  }
+  loop();
+});
+
+document.getElementById('clu-reset-btn').addEventListener('click', () => {
+  cluState.centroids = [];
+  cluState.assignments = [];
+  cluState.iteration = 0;
+  cluState.converged = false;
+  cluState.playing = false;
+  document.getElementById('clu-play-btn').innerHTML = '<i class="fas fa-play"></i> 播放';
+  updateCluBadges();
+  drawCluster();
+});
+
+function drawCluster() {
+  if (!cluCanvas.parentElement.clientWidth) return;
+  resizeCanvas(cluCanvas);
+  const ctx = cluCanvas.getContext('2d');
+  const cs = getCS();
+  const w = cluCanvas.parentElement.clientWidth;
+  const h = cluCanvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  // Draw Voronoi regions if centroids exist
+  if (cluState.centroids.length > 0 && cluState.assignments.length > 0) {
+    const res = 8;
+    for (let px = 0; px < w; px += res) {
+      for (let py = 0; py < h; py += res) {
+        const nx = px / w;
+        const ny = py / h;
+        let minD = Infinity, best = 0;
+        cluState.centroids.forEach((c, idx) => {
+          const d = Math.hypot(c.x - nx, c.y - ny);
+          if (d < minD) { minD = d; best = idx; }
+        });
+        ctx.fillStyle = CLUSTER_COLORS_DIM[best % CLUSTER_COLORS_DIM.length];
+        ctx.fillRect(px, py, res, res);
+      }
+    }
+  }
+  // Draw points
+  cluState.points.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(p.x * w, p.y * h, 4.5, 0, Math.PI * 2);
+    const cIdx = cluState.assignments.length > 0 ? cluState.assignments[i] : -1;
+    ctx.fillStyle = cIdx >= 0 ? CLUSTER_COLORS[cIdx % CLUSTER_COLORS.length] : cs.textSec;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  });
+  // Draw centroids
+  cluState.centroids.forEach((c, i) => {
+    ctx.beginPath();
+    ctx.arc(c.x * w, c.y * h, 9, 0, Math.PI * 2);
+    ctx.fillStyle = CLUSTER_COLORS[i % CLUSTER_COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Cross
+    const sz = 5;
+    ctx.beginPath();
+    ctx.moveTo(c.x * w - sz, c.y * h);
+    ctx.lineTo(c.x * w + sz, c.y * h);
+    ctx.moveTo(c.x * w, c.y * h - sz);
+    ctx.lineTo(c.x * w, c.y * h + sz);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+}
+
+/* ============================================================
+   REGRESSION MODULE
+   ============================================================ */
+const regState = {
+  points: [], // {x, y}
+  coeffs: null,
+};
+
+const regCanvas = document.getElementById('regress-canvas');
+
+regCanvas.addEventListener('click', e => {
+  const pos = getCanvasMousePos(regCanvas, e);
+  const w = regCanvas.parentElement.clientWidth;
+  const h = regCanvas.parentElement.clientHeight;
+  regState.points.push({ x: pos.x / w, y: 1 - pos.y / h });
+  updateRegBadge();
+  fitRegression();
+  drawRegress();
+});
+regCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (e.changedTouches && e.changedTouches.length > 0) {
+    const pos = getCanvasMousePos(regCanvas, { clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY });
+    const w = regCanvas.parentElement.clientWidth;
+    const h = regCanvas.parentElement.clientHeight;
+    regState.points.push({ x: pos.x / w, y: 1 - pos.y / h });
+    updateRegBadge();
+    fitRegression();
+    drawRegress();
+  }
+});
+
+function updateRegBadge() {
+  document.getElementById('reg-count-badge').textContent = `数据点: ${regState.points.length}`;
+}
+
+document.getElementById('reg-clear').addEventListener('click', () => {
+  regState.points = [];
+  regState.coeffs = null;
+  updateRegBadge();
+  document.getElementById('reg-mse-val').textContent = '—';
+  document.getElementById('reg-r2-val').textContent = '—';
+  drawRegress();
+});
+
+document.getElementById('reg-gen-data').addEventListener('click', () => {
+  regState.points = [];
+  for (let i = 0; i < 40; i++) {
+    const x = rand(0.05, 0.95);
+    const y = 0.3 + 0.4 * Math.sin(x * Math.PI * 2) + rand(-0.08, 0.08);
+    regState.points.push({ x, y: clamp(y, 0.02, 0.98) });
+  }
+  updateRegBadge();
+  fitRegression();
+  drawRegress();
+});
+
+document.getElementById('reg-degree').addEventListener('input', e => {
+  document.getElementById('reg-deg-val').textContent = e.target.value;
+  fitRegression();
+  drawRegress();
+});
+document.getElementById('reg-lambda').addEventListener('input', e => {
+  document.getElementById('reg-lambda-val').textContent = parseFloat(e.target.value).toFixed(2);
+  fitRegression();
+  drawRegress();
+});
+
+function fitRegression() {
+  if (regState.points.length < 2) { regState.coeffs = null; return; }
+  const deg = parseInt(document.getElementById('reg-degree').value);
+  const lambda = parseFloat(document.getElementById('reg-lambda').value);
+  const n = regState.points.length;
+  const m = deg + 1;
+  // Build Vandermonde matrix X
+  const X = regState.points.map(p => {
+    const row = [];
+    for (let d = 0; d <= deg; d++) row.push(Math.pow(p.x, d));
+    return row;
+  });
+  const y = regState.points.map(p => p.y);
+  // Normal equation: (X^T X + λI) θ = X^T y
+  // X^T X
+  const XtX = Array.from({ length: m }, () => new Array(m).fill(0));
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < m; j++) {
+      let sum = 0;
+      for (let k = 0; k < n; k++) sum += X[k][i] * X[k][j];
+      XtX[i][j] = sum + (i === j ? lambda : 0);
+    }
+  }
+  // X^T y
+  const Xty = new Array(m).fill(0);
+  for (let i = 0; i < m; i++) {
+    let sum = 0;
+    for (let k = 0; k < n; k++) sum += X[k][i] * y[k];
+    Xty[i] = sum;
+  }
+  // Solve using Gaussian elimination
+  const A = XtX.map((row, i) => [...row, Xty[i]]);
+  for (let col = 0; col < m; col++) {
+    let maxRow = col;
+    for (let row = col + 1; row < m; row++) {
+      if (Math.abs(A[row][col]) > Math.abs(A[maxRow][col])) maxRow = row;
+    }
+    [A[col], A[maxRow]] = [A[maxRow], A[col]];
+    if (Math.abs(A[col][col]) < 1e-12) continue;
+    for (let row = col + 1; row < m; row++) {
+      const f = A[row][col] / A[col][col];
+      for (let j = col; j <= m; j++) A[row][j] -= f * A[col][j];
+    }
+  }
+  const coeffs = new Array(m).fill(0);
+  for (let i = m - 1; i >= 0; i--) {
+    let sum = A[i][m];
+    for (let j = i + 1; j < m; j++) sum -= A[i][j] * coeffs[j];
+    coeffs[i] = Math.abs(A[i][i]) > 1e-12 ? sum / A[i][i] : 0;
+  }
+  regState.coeffs = coeffs;
+  // Metrics
+  let mse = 0;
+  let ssTot = 0;
+  const meanY = y.reduce((a, b) => a + b, 0) / n;
+  regState.points.forEach(p => {
+    let pred = 0;
+    for (let d = 0; d < coeffs.length; d++) pred += coeffs[d] * Math.pow(p.x, d);
+    mse += (p.y - pred) ** 2;
+    ssTot += (p.y - meanY) ** 2;
+  });
+  mse /= n;
+  const r2 = ssTot > 0 ? 1 - (mse * n) / (ssTot) : 0;
+  document.getElementById('reg-mse-val').textContent = mse.toFixed(4);
+  document.getElementById('reg-r2-val').textContent = r2.toFixed(4);
+}
+
+function drawRegress() {
+  if (!regCanvas.parentElement.clientWidth) return;
+  resizeCanvas(regCanvas);
+  const ctx = regCanvas.getContext('2d');
+  const cs = getCS();
+  const w = regCanvas.parentElement.clientWidth;
+  const h = regCanvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const pad = 16;
+  // Grid
+  ctx.strokeStyle = cs.border;
+  ctx.lineWidth = 0.5;
+  ctx.globalAlpha = 0.3;
+  for (let i = 0; i <= 4; i++) {
+    const x = pad + i / 4 * (w - pad * 2);
+    ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h - pad); ctx.stroke();
+    const y = pad + i / 4 * (h - pad * 2);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Draw regression curve
+  if (regState.coeffs) {
+    ctx.beginPath();
+    for (let px = 0; px <= w; px += 2) {
+      const nx = px / w;
+      let pred = 0;
+      for (let d = 0; d < regState.coeffs.length; d++) pred += regState.coeffs[d] * Math.pow(nx, d);
+      const cy = h - pred * h;
+      if (px === 0) ctx.moveTo(px, cy); else ctx.lineTo(px, cy);
+    }
+    ctx.strokeStyle = cs.amber;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+  // Draw points
+  regState.points.forEach(p => {
+    const cx = p.x * w;
+    const cy = h - p.y * h;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = cs.rose;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+}
+
+/* ============================================================
+   ACTIVATION FUNCTIONS MODULE
+   ============================================================ */
+const actFunctions = [
+  { name: 'ReLU', fn: relu, deriv: reluDeriv, color: '#818cf8', desc: 'max(0, x) — 简单高效，训练快' },
+  { name: 'Sigmoid', fn: sigmoid, deriv: sigmoidDeriv, color: '#22d3ee', desc: 'σ(x) = 1/(1+e⁻ˣ) — 输出(0,1)' },
+  { name: 'Tanh', fn: tanhFn, deriv: tanhDeriv, color: '#34d399', desc: 'tanh(x) — 输出(-1,1)，零中心' },
+  { name: 'Leaky ReLU', fn: x => leakyRelu(x, 0.1), deriv: x => leakyReluDeriv(x, 0.1), color: '#fbbf24', desc: 'max(αx, x) — 解决"死亡ReLU"' },
+  { name: 'ELU', fn: x => eluFn(x, 1), deriv: x => eluDeriv(x, 1), color: '#fb7185', desc: 'x>0?x:α(eˣ-1) — 平滑负区间' },
+  { name: 'Swish', fn: swish, deriv: swishDeriv, color: '#a78bfa', desc: 'x·σ(x) — 自门控激活函数' },
+];
+
+function initActivationCards() {
+  const grid = document.getElementById('act-grid');
+  grid.innerHTML = '';
+  actFunctions.forEach((af, idx) => {
+    const card = document.createElement('div');
+    card.className = 'act-card fade-in';
+    card.style.animationDelay = (idx * 0.05) + 's';
+    card.innerHTML = `
+      <div class="act-card-header">
+        <h4 style="color:${af.color}">${af.name}</h4>
+        <span style="font-size:13px;color:var(--text-muted)">${af.desc}</span>
+      </div>
+      <canvas id="act-canvas-${idx}"></canvas>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function drawActivationFn(idx) {
+  const af = actFunctions[idx];
+  const canvas = document.getElementById('act-canvas-' + idx);
+  if (!canvas || !canvas.parentElement.clientWidth) return;
+  resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const cs = getCS();
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const pad = 20;
+  const xRange = [-5, 5];
+  const yRange = [-2, 2];
+  function toX(v) { return pad + (v - xRange[0]) / (xRange[1] - xRange[0]) * (w - pad * 2); }
+  function toY(v) { return h - pad - (v - yRange[0]) / (yRange[1] - yRange[0]) * (h - pad * 2); }
+  // Grid
+  ctx.strokeStyle = cs.border;
+  ctx.lineWidth = 0.5;
+  ctx.globalAlpha = 0.3;
+  for (let gx = -4; gx <= 4; gx += 2) {
+    const x = toX(gx);
+    ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h - pad); ctx.stroke();
+  }
+  for (let gy = -1; gy <= 1; gy += 1) {
+    const y = toY(gy);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Axes
+  ctx.strokeStyle = cs.muted;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(toX(0), pad); ctx.lineTo(toX(0), h - pad); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad, toY(0)); ctx.lineTo(w - pad, toY(0)); ctx.stroke();
+  // Derivative
+  ctx.beginPath();
+  for (let px = pad; px <= w - pad; px += 2) {
+    const xVal = xRange[0] + (px - pad) / (w - pad * 2) * (xRange[1] - xRange[0]);
+    const yVal = af.deriv(xVal);
+    const cy = toY(clamp(yVal, yRange[0], yRange[1]));
+    if (px === pad) ctx.moveTo(px, cy); else ctx.lineTo(px, cy);
+  }
+  ctx.strokeStyle = af.color;
+  ctx.globalAlpha = 0.25;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  // Function
+  ctx.beginPath();
+  for (let px = pad; px <= w - pad; px += 2) {
+    const xVal = xRange[0] + (px - pad) / (w - pad * 2) * (xRange[1] - xRange[0]);
+    const yVal = af.fn(xVal);
+    const cy = toY(clamp(yVal, yRange[0], yRange[1]));
+    if (px === pad) ctx.moveTo(px, cy); else ctx.lineTo(px, cy);
+  }
+  ctx.strokeStyle = af.color;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  // Labels
+  ctx.fillStyle = cs.muted;
+  ctx.font = '12px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+  ctx.textAlign = 'center';
+  ctx.fillText('实线: f(x)', w / 2 - 40, h - 4);
+  ctx.fillText('虚线: f\'(x)', w / 2 + 40, h - 4);
+}
+
+function drawAllActivations() {
+  actFunctions.forEach((_, idx) => drawActivationFn(idx));
+}
+
+initActivationCards();
+
+/* ============================================================
+   INITIALIZATION
+   ============================================================ */
+function init() {
+  generateNNData();
+  buildNNNetwork();
+  requestAnimationFrame(() => {
+    resizeAllCanvases();
+    drawNNArch();
+    drawNNBoundary();
+    drawNNLoss();
+  });
+}
+
+init();
+
+/* Observe tab changes for activation functions */
+const activationObserver = new MutationObserver(() => {
+  if (document.getElementById('tab-activation').classList.contains('active')) {
+    requestAnimationFrame(drawAllActivations);
+  }
+});
+activationObserver.observe(document.getElementById('tab-activation'), { attributes: true, attributeFilter: ['class'] });
+
+/* ============================================================
+   AI ETHICS MODULE
+   ============================================================ */
+const ethState = {
+  population: [],
+  hasRun: false,
+};
+
+function generateEthicsPopulation() {
+  const n = parseInt(document.getElementById('eth-n').value) || 200;
+  const pop = [];
+  for (let i = 0; i < n; i++) {
+    const group = i < n / 2 ? 0 : 1; // 0 = A (cyan), 1 = B (amber)
+    const score = rand(5, 95); // ability score 5-95
+    // Position: group A on left, group B on right; y = score (higher = top)
+    const x = group === 0 ? rand(0.08, 0.44) : rand(0.56, 0.92);
+    const y = 0.92 - (score / 100) * 0.84 + rand(-0.02, 0.02);
+    pop.push({ x: clamp(x, 0.03, 0.97), y: clamp(y, 0.04, 0.96), group, score, accepted: null });
+  }
+  ethState.population = pop;
+  ethState.hasRun = false;
+}
+
+function runEthicsSimulation() {
+  const biasPercent = parseInt(document.getElementById('eth-bias').value);
+  const penalty = (biasPercent / 100) * 40; // up to 40-point penalty for group B
+  const threshold = 50;
+  ethState.population.forEach(p => {
+    const perceived = p.group === 1 ? p.score - penalty : p.score;
+    p.accepted = perceived >= threshold;
+  });
+  ethState.hasRun = true;
+  // Update metric bars
+  const groupA = ethState.population.filter(p => p.group === 0);
+  const groupB = ethState.population.filter(p => p.group === 1);
+  const acceptA = groupA.filter(p => p.accepted).length;
+  const acceptB = groupB.filter(p => p.accepted).length;
+  const rateA = groupA.length > 0 ? acceptA / groupA.length : 0;
+  const rateB = groupB.length > 0 ? acceptB / groupB.length : 0;
+  const gap = Math.abs(rateA - rateB);
+  document.getElementById('eth-bar-a').style.width = (rateA * 100) + '%';
+  document.getElementById('eth-bar-a-val').textContent = (rateA * 100).toFixed(1) + '%';
+  document.getElementById('eth-bar-b').style.width = (rateB * 100) + '%';
+  document.getElementById('eth-bar-b-val').textContent = (rateB * 100).toFixed(1) + '%';
+  document.getElementById('eth-bar-gap').style.width = (gap * 100) + '%';
+  document.getElementById('eth-bar-gap-val').textContent = (gap * 100).toFixed(1) + '%';
+  // Populate detailed stats
+  const detailPanel = document.getElementById('eth-detail-stats');
+  detailPanel.style.display = 'block';
+  document.getElementById('eth-stat-a-total').textContent = groupA.length;
+  document.getElementById('eth-stat-a-accept').textContent = acceptA;
+  document.getElementById('eth-stat-a-reject').textContent = groupA.length - acceptA;
+  document.getElementById('eth-stat-a-thresh').textContent = '50 分';
+  document.getElementById('eth-stat-b-total').textContent = groupB.length;
+  document.getElementById('eth-stat-b-accept').textContent = acceptB;
+  document.getElementById('eth-stat-b-reject').textContent = groupB.length - acceptB;
+  const effectiveThreshB = Math.round(50 + penalty);
+  document.getElementById('eth-stat-b-thresh').textContent = effectiveThreshB + ' 分' + (penalty > 0 ? ' (↑' + Math.round(penalty) + ')' : '');
+  // Disparate Impact ratio
+  const di = rateA > 0 ? rateB / rateA : (rateB > 0 ? 999 : 1);
+  document.getElementById('eth-stat-di').textContent = di.toFixed(3);
+  const diTag = document.getElementById('eth-stat-di-tag');
+  diTag.style.display = 'inline-block';
+  if (di >= 0.8) {
+    diTag.textContent = '✓ 公平';
+    diTag.style.background = 'rgba(52,211,153,.12)';
+    diTag.style.color = 'var(--accent-emerald)';
+  } else if (di >= 0.5) {
+    diTag.textContent = '⚠ 轻度歧视';
+    diTag.style.background = 'rgba(251,191,36,.12)';
+    diTag.style.color = 'var(--accent-amber)';
+  } else {
+    diTag.textContent = '✕ 严重歧视';
+    diTag.style.background = 'rgba(251,113,133,.12)';
+    diTag.style.color = 'var(--accent-rose)';
+  }
+  drawEthics();
+}
+
+function drawEthics() {
+  const canvas = document.getElementById('ethics-canvas');
+  if (!canvas || !canvas.parentElement.clientWidth) return;
+  resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  const cs = getCS();
+  const w = canvas.parentElement.clientWidth;
+  const h = canvas.parentElement.clientHeight;
+  const monoFont = getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+  const headFont = getComputedStyle(document.documentElement).getPropertyValue('--font-heading');
+  ctx.clearRect(0, 0, w, h);
+
+  // Helper: draw text with background pill for readability
+  function drawLabelBg(text, x, y, align, color, bgColor) {
+    ctx.font = '600 12px ' + monoFont;
+    ctx.textAlign = align;
+    const m = ctx.measureText(text);
+    const pad = 5;
+    const rw = m.width + pad * 2;
+    const rh = 18;
+    let rx = align === 'left' ? x - pad : align === 'right' ? x - rw + pad : x - rw / 2;
+    const ry = y - rh + 3;
+    ctx.fillStyle = bgColor;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rw, rh, 4);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  // Margin for Y-axis labels
+  const marginL = 30;
+
+  // === Layer 1: Background split ===
+  ctx.fillStyle = 'rgba(34,211,238,0.04)';
+  ctx.fillRect(marginL, 0, (w - marginL) / 2, h);
+  ctx.fillStyle = 'rgba(251,191,36,0.04)';
+  ctx.fillRect(marginL + (w - marginL) / 2, 0, (w - marginL) / 2, h);
+  // Divider
+  const midX = marginL + (w - marginL) / 2;
+  ctx.beginPath();
+  ctx.moveTo(midX, 0);
+  ctx.lineTo(midX, h);
+  ctx.strokeStyle = cs.border;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // === Layer 2: Y-axis score ticks & label ===
+  ctx.font = '500 11px ' + monoFont;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = cs.muted;
+  const scoreSteps = [0, 20, 40, 60, 80, 100];
+  scoreSteps.forEach(s => {
+    const fy = 0.92 - (s / 100) * 0.84;
+    const py = fy * h;
+    ctx.fillText(s + '', marginL - 5, py + 4);
+    // Light grid line
+    ctx.beginPath();
+    ctx.moveTo(marginL, py);
+    ctx.lineTo(w, py);
+    ctx.strokeStyle = cs.border;
+    ctx.lineWidth = 0.4;
+    ctx.globalAlpha = 0.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+  // Rotated axis label
+  ctx.save();
+  ctx.font = '600 12px ' + monoFont;
+  ctx.fillStyle = cs.muted;
+  ctx.textAlign = 'center';
+  ctx.translate(12, h / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('能力评分', 0, 0);
+  ctx.restore();
+
+  // === Layer 3: Group header labels ===
+  ctx.font = '600 15px ' + headFont;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = cs.cyan;
+  ctx.fillText('群体 A (无偏差)', marginL + (w - marginL) * 0.25, 22);
+  ctx.fillStyle = cs.amber;
+  ctx.fillText('群体 B (受偏差)', marginL + (w - marginL) * 0.75, 22);
+
+  // === Layer 4: Threshold lines ===
+  if (ethState.hasRun) {
+    const biasPercent = parseInt(document.getElementById('eth-bias').value);
+    const penalty = (biasPercent / 100) * 40;
+    const threshYA = 0.92 - (50 / 100) * 0.84;
+    const canvasYA = threshYA * h;
+    const effectiveThreshB = 50 + penalty;
+    const threshYB = 0.92 - (clamp(effectiveThreshB, 0, 100) / 100) * 0.84;
+    const canvasYB = threshYB * h;
+    // Group A threshold line
+    ctx.beginPath();
+    ctx.moveTo(marginL, canvasYA);
+    ctx.lineTo(midX, canvasYA);
+    ctx.strokeStyle = 'rgba(34,211,238,0.5)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 3]);
+    ctx.stroke();
+    // Group B threshold line
+    ctx.beginPath();
+    ctx.moveTo(midX, canvasYB);
+    ctx.lineTo(w, canvasYB);
+    ctx.strokeStyle = 'rgba(251,191,36,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ethState._thresholdInfo = { canvasYA, canvasYB, effectiveThreshB };
+  }
+
+  // === Layer 5: Population dots ===
+  ethState.population.forEach(p => {
+    // Remap x into the plot area (after marginL)
+    const plotX = marginL + p.x * (w - marginL);
+    const cy = p.y * h;
+    const baseColor = p.group === 0 ? cs.cyan : cs.amber;
+    ctx.beginPath();
+    ctx.arc(plotX, cy, 4.5, 0, Math.PI * 2);
+    if (!ethState.hasRun) {
+      ctx.fillStyle = baseColor;
+      ctx.globalAlpha = 0.6;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (p.accepted) {
+      ctx.fillStyle = baseColor;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'transparent';
+      ctx.strokeStyle = baseColor;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.4;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      const sz = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(plotX - sz, cy - sz);
+      ctx.lineTo(plotX + sz, cy + sz);
+      ctx.moveTo(plotX + sz, cy - sz);
+      ctx.lineTo(plotX - sz, cy + sz);
+      ctx.strokeStyle = cs.rose;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.6;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  });
+
+  // === Layer 6 (top): Threshold labels with background (drawn AFTER dots so nothing covers them) ===
+  if (ethState.hasRun && ethState._thresholdInfo) {
+    const { canvasYA, canvasYB, effectiveThreshB } = ethState._thresholdInfo;
+    const labelBg = document.documentElement.classList.contains('light') ? 'rgba(255,255,255,0.85)' : 'rgba(8,13,28,0.85)';
+    drawLabelBg('录用线 (50分)', marginL + 6, canvasYA - 5, 'left', 'rgba(34,211,238,0.9)', labelBg);
+    drawLabelBg('实际门槛 (' + Math.round(effectiveThreshB) + '分)', w - 6, canvasYB - 5, 'right', 'rgba(251,191,36,0.9)', labelBg);
+  }
+
+  // === Layer 7: Legend ===
+  if (ethState.hasRun) {
+    const bgLegend = document.documentElement.classList.contains('light') ? 'rgba(255,255,255,0.8)' : 'rgba(22,30,53,0.85)';
+    const lx = w - 140;
+    const ly = h - 40;
+    // Legend background
+    ctx.fillStyle = bgLegend;
+    ctx.beginPath();
+    ctx.roundRect(lx - 10, ly - 14, 148, 28, 6);
+    ctx.fill();
+    ctx.strokeStyle = cs.border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.font = '500 12px ' + monoFont;
+    ctx.textAlign = 'left';
+    ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+    ctx.fillStyle = cs.indigo; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = cs.textSec;
+    ctx.fillText('● 录用', lx + 10, ly + 4);
+    ctx.beginPath(); ctx.arc(lx + 68, ly, 4, 0, Math.PI * 2);
+    ctx.fillStyle = 'transparent';
+    ctx.strokeStyle = cs.rose; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = cs.textSec;
+    ctx.fillText('✕ 拒绝', lx + 78, ly + 4);
+  }
+}
+
+// Ethics event listeners
+document.getElementById('eth-bias').addEventListener('input', e => {
+  document.getElementById('eth-bias-val').textContent = e.target.value + '%';
+  updateBiasExplain(parseInt(e.target.value));
+});
+function updateBiasExplain(val) {
+  const penalty = (val / 100) * 40;
+  const el = document.getElementById('eth-bias-explain');
+  if (val === 0) {
+    el.innerHTML = '偏差 0%：无偏差，两个群体被<strong style="color:var(--accent-emerald)">公平对待</strong>，录用门槛完全一致';
+  } else {
+    const exScore = 70;
+    const perceived = Math.round(exScore - penalty);
+    el.innerHTML = '偏差 ' + val + '%：群体 B 的评分将被<strong style="color:var(--accent-rose)">压低 ' + Math.round(penalty) + ' 分</strong>，实际 ' + exScore + ' 分的候选人只会被算法看到 ' + perceived + ' 分';
+  }
+}
+document.getElementById('eth-n').addEventListener('input', e => {
+  document.getElementById('eth-n-val').textContent = e.target.value;
+});
+document.getElementById('eth-run-btn').addEventListener('click', () => {
+  if (ethState.population.length === 0) generateEthicsPopulation();
+  runEthicsSimulation();
+});
+document.getElementById('eth-reset-btn').addEventListener('click', () => {
+  generateEthicsPopulation();
+  ethState.hasRun = false;
+  document.getElementById('eth-bar-a').style.width = '0';
+  document.getElementById('eth-bar-a-val').textContent = '—';
+  document.getElementById('eth-bar-b').style.width = '0';
+  document.getElementById('eth-bar-b-val').textContent = '—';
+  document.getElementById('eth-bar-gap').style.width = '0';
+  document.getElementById('eth-bar-gap-val').textContent = '—';
+  document.getElementById('eth-detail-stats').style.display = 'none';
+  drawEthics();
+});
+
+// Generate initial ethics population
+generateEthicsPopulation();
+
+/* ============================================================
+   OVERLAY HELPERS
+   ============================================================ */
+function showOverlay(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('show');
+}
+function hideOverlay(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('show');
+}
+// Close overlay on backdrop click
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('click', e => {
+    if (e.target === ov) ov.classList.remove('show');
+  });
+});
+// Show welcome guide on first visit
+try {
+  if (!document.cookie.includes('ailab_visited=1')) {
+    setTimeout(() => showOverlay('guide-overlay'), 600);
+    document.cookie = 'ailab_visited=1;max-age=86400';
+  }
+} catch (_e) {
+  // Cookie may not be available in sandbox; show guide anyway on first load
+  setTimeout(() => showOverlay('guide-overlay'), 600);
+}
+
+/* ============================================================
+   AI ASSISTANT (DeepSeek API)
+   ============================================================ */
+const aiFab = document.getElementById('ai-fab');
+const aiPanel = document.getElementById('ai-panel');
+const aiInput = document.getElementById('ai-input-field');
+const aiSendBtn = document.getElementById('ai-send-btn');
+const aiChatBody = document.getElementById('ai-chat-body');
+
+aiFab.addEventListener('click', () => {
+  aiPanel.classList.toggle('show');
+  if (aiPanel.classList.contains('show')) aiInput.focus();
+});
+
+function addAIMsg(text, role) {
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.textContent = text;
+  aiChatBody.appendChild(div);
+  aiChatBody.scrollTop = aiChatBody.scrollHeight;
+  return div;
+}
+
+// ========== AI Assistant: DeepSeek API ==========
+let aiApiKey = '';
+let aiLastQuestion = '';
+
+// Config panel toggle
+document.getElementById('ai-cfg-toggle').addEventListener('click', function() {
+  const p = document.getElementById('ai-cfg-panel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+
+// Save API Key
+document.getElementById('ai-apikey-save').addEventListener('click', function() {
+  const v = document.getElementById('ai-apikey-input').value.trim();
+  if (!v) return;
+  aiApiKey = v;
+  const label = document.getElementById('ai-mode-label');
+  label.textContent = '已连接 ✓';
+  label.style.color = 'var(--accent-emerald)';
+  addAIMsg('API Key 已保存 ✓ 现在可以开始提问了！', 'bot');
+});
+
+// Call DeepSeek API with streaming
+async function callDeepSeekAPI(question, botEl, systemPrompt) {
+  try {
+    const resp = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + aiApiKey
+      },
+      body: JSON.stringify({
+        model: 'deepseek-chat',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: question }
+        ],
+        max_tokens: 512,
+        temperature: 0.7,
+        stream: true
+      })
+    });
+    if (!resp.ok) {
+      const errData = await resp.json().catch(function() { return {}; });
+      throw new Error(errData.error?.message || 'HTTP ' + resp.status);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
+    botEl.classList.remove('loading');
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split('\n');
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(data);
+          const delta = parsed.choices?.[0]?.delta?.content;
+          if (delta) {
+            fullText += delta;
+            botEl.textContent = fullText;
+            aiChatBody.scrollTop = aiChatBody.scrollHeight;
+          }
+        } catch (_e) { /* skip malformed SSE chunks */ }
+      }
+    }
+    if (!fullText) botEl.textContent = '（模型返回为空，请重试）';
+    botEl.removeAttribute('id');
+  } catch (err) {
+    botEl.classList.remove('loading');
+    botEl.removeAttribute('id');
+    botEl.innerHTML = '';
+    const errSpan = document.createElement('span');
+    errSpan.textContent = '调用失败：' + (err.message || '请检查 API Key 和网络') + ' ';
+    botEl.appendChild(errSpan);
+    const retryBtn = document.createElement('a');
+    retryBtn.href = '#';
+    retryBtn.textContent = '🔄 重试';
+    retryBtn.style.cssText = 'color:var(--accent-cyan);font-weight:600;cursor:pointer';
+    retryBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      if (aiLastQuestion) sendAIQuestion(aiLastQuestion, true);
+    });
+    botEl.appendChild(retryBtn);
+  }
+}
+
+async function sendAIQuestion(question, isRetry) {
+  if (!question.trim()) return;
+  if (!isRetry) {
+    addAIMsg(question, 'user');
+    aiInput.value = '';
+  }
+  aiLastQuestion = question;
+  const botEl = addAIMsg('正在思考...', 'bot');
+  botEl.classList.add('loading');
+  botEl.id = 'ai-cur-resp';
+  const tabNames = { nn: '神经网络', classify: '分类算法', cluster: '聚类分析', regress: '回归分析', activation: '激活函数', ethics: 'AI伦理与公平性' };
+  const ctx = '学生正在使用"AI算法可视化实验室"的' + (tabNames[currentTab] || 'AI算法') + '模块学习。';
+
+  if (aiApiKey) {
+    const sysPrompt = '你是一个AI算法教学助手，基于DeepSeek大模型。' + ctx + '请用简洁的中文回答学生问题（200字以内），语言通俗易懂，适当举例。';
+    await callDeepSeekAPI(question, botEl, sysPrompt);
+  } else {
+    botEl.classList.remove('loading');
+    botEl.removeAttribute('id');
+    botEl.innerHTML = '请先点击右上角 ⚙️ 配置 DeepSeek API Key<br><a href="https://platform.deepseek.com/api_keys" target="_blank" style="color:var(--accent-cyan)">👉 点此免费注册获取</a>';
+  }
+}
+
+aiSendBtn.addEventListener('click', function() { sendAIQuestion(aiInput.value); });
+aiInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendAIQuestion(aiInput.value);
+  }
+});
+</script>
+</body>
+</html>
